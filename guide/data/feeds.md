@@ -222,6 +222,34 @@ to stderr, and reconnects with a fresh book after a jittered backoff of up to
 `blocked` until the server restarts. Hyperliquid publishes `l2Book` every few
 seconds, so its book count grows slower than its trade count.
 
+### Ethereum AMM pools
+
+`[venues.ethereum]` polls Ethereum mainnet pools over a read-only JSON-RPC
+endpoint instead of a WebSocket. It takes `chain_id = 1`, an https `rpc` URL on
+a public host, and a `[[venues.ethereum.pools]]` list. Each pool has an `id`
+(its venue ID in Markets), a `protocol` of `uniswap-v2`, `sushiswap-v2` or
+`uniswap-v3`, its `address`, `pair = "WETH/USDC"`, and for `uniswap-v3` its
+`fee_pips` tier (100, 500, 3000 or 10000). An unknown protocol or key, another
+chain, an `instruments` list or a non-public endpoint is a startup error. The
+checked-in file lists the Uniswap v2, SushiSwap and Uniswap v3 0.05% and 0.3%
+USDC/WETH pools with `real = false`.
+
+One thread verifies each pool's factory, tokens and fee tier on-chain, then
+reads every pool at each new block, pinned to that block's hash: v2 reserves,
+or v3 `slot0` and `liquidity` plus Uniswap QuoterV2 quotes at 0.01, 0.1, 1, 10
+and 100 WETH on each side. Swap logs become trades, including those of up to
+three blocks skipped since the last poll. A head that is not newer than the
+last one, or a block already in the archive, is not recorded again. A broken
+parent-hash link or more skipped blocks writes a `sequence` gap. An RPC error
+or HTTP 429 writes a `disconnect` gap, shows the reason as `last_error`
+(`rpc_rate_limited`, `rpc_unreachable`, `rpc_error`, `rpc_invalid_response`)
+and retries after a jittered backoff that starts at up to 12 seconds and
+doubles to at most five minutes. A pool
+that fails verification is `blocked` with `pool_mismatch`. The RPC URL is never
+logged or returned. Run
+`glitch-feeds recordings-check-ethereum LIVE_SOURCES.toml` to verify the pools
+and print one block's prices and ladders without writing to the archive.
+
 ## Live sources
 
 Open **Data → Live sources** to see each venue's state, configured instruments,

@@ -48,6 +48,16 @@ USDC and USDT prices are shown as recorded, without conversion to USD.
 Recorded Hyperliquid RWA perpetuals join the registry-backed RWA pair of the
 same instrument. The dashboard shows that venue's Archive datasets.
 
+Recorded Ethereum pools join ETH-USD as spot `amm` venues quoted in USDC,
+named by protocol and fee tier, such as **Uniswap v3 0.05%**. Their book
+panel shows the quote ladder at the newest block: average swap prices at
+each sampled size including the pool fee, with the block number. Gas is not
+included. Quotes walk book levels built between sampled sizes, so a sampled
+size reproduces the pool's quote exactly and a size beyond the largest
+sample is insufficient depth. Depth shows the pool's price after each
+sampled size, before fees. Trades and candles come from swap logs, and the
+mark is the pool price before fees.
+
 | View | Recorded source |
 | --- | --- |
 | Order book | Newest recorded book snapshot, up to the configured depth. |

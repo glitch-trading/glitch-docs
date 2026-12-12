@@ -176,7 +176,8 @@ live collection. `GET /api/live/venues` lists configured venues, and
 `terms_accepted`, the newest `last_message_ms`, the highest `latency_ms`,
 summed `reconnect_count` and `gap_count`, and `streams`: one row per
 instrument with its own state (`connecting`, `live`, `reconnecting`, `blocked`),
-counters, `records` and `books`. Import and replay do not update these.
+counters, `records` and `books`. `last_error` names why a reconnecting
+Ethereum pool stream last failed, otherwise null. Import and replay do not update these.
 
 Import a local batch into an existing archive root with
 `glitch-feeds recordings-import config/live-sources.toml ARCHIVE_ROOT hyperliquid BTC < events.ndjson`.
@@ -188,6 +189,7 @@ Use the same config and archive root for import and serving. Each line contains
 | `book` | `bids` and `asks`, each containing ordered levels with string `price` and `size` |
 | `trade` | Nonnegative integer `id`, optional aggressor `side` (`buy` or `sell`), string `price` and `size` |
 | `ticker` | String `price` |
+| `pool` | Ethereum pool at one block: `block`, `block_hash`, pool `price` before fees, `curve` (`constant_product` reserves or `concentrated_liquidity` state), `ladder` of sampled `size` rungs with `bid` and `ask` average price and post-swap `marginal` price, or a failure `reason`, and `unpriced_swaps` |
 | `gap` | `reason` of `disconnect`, `sequence`, `checksum`, `stale`, `overflow` or `malformed` |
 
 A batch commits atomically. Receipt time is nondecreasing across a stream.
