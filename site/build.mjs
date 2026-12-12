@@ -156,7 +156,7 @@ for (const page of ordered) {
 }
 await rm(output, { force: true, recursive: true })
 for (const page of ordered) await emit(page.url.slice(1), pageHtml(page, ordered))
-for (const file of ["guide.css", "search.js", "favicon.svg"]) await emit(file, await readFile(new URL(file, import.meta.url)))
+for (const file of ["guide.css", "search.js", "favicon.svg", "CNAME"]) await emit(file, await readFile(new URL(file, import.meta.url)))
 const overview = pages.get("index.md")
 const summary = `# glitch guide\n\n> ${overview.description}\n`
 const indexLink = page => `- [${page.title.replace(/[\\[\]]/g, "\\$&")}](${page.url}): ${page.description}`
