@@ -100,6 +100,7 @@ candle closed during the last completed UTC day.
 | Method and route | Behavior |
 | --- | --- |
 | `GET /api/feeds` or `GET /api/feeds/{id}` | Follow and freshness metrics without a historical period. |
+| `PATCH /api/feeds/{id}` | Send `{"enabled":false}` or `true` to disable or enable a managed feed. A Uniswap v3 feed that has never synced also accepts `{"endpoint":"https://..."}`; after its first sync the endpoint is fixed and the route returns 409. |
 | `PATCH /api/feeds/{id}/follow` | Send `{"following":false}` to pause a configured schedule or `true` to resume. A job already running can finish. |
 | `GET /api/datasets?period=2026-09` or `GET /api/datasets/{dataset_id}?period=2026-09` | Browse coverage and read gap ranges and recorded quarantine reasons. The dataset ID is the existing archive series ID. |
 | `PATCH /api/datasets/{dataset_id}` | Set a display label with `{"label":"BTC reference candles"}`. Labels apply across date ranges. |
@@ -339,8 +340,8 @@ the registry while retaining its ID, archive and job evidence. The active
 registry allows 16 managed feeds. Built-in declarations remain read-only.
 
 The feed service initializes the `user_feeds` table in its jobs SQLite
-database. `GET /api/connectors` describes the accepted Coinbase creation
-parameters. Writes require the same Host and Origin authorization as Sync.
+database. `GET /api/connectors` describes the accepted creation parameters for
+each connector, including the required `endpoint` for Uniswap v3. Writes require the same Host and Origin authorization as Sync.
 
 ## Strategy drafts and backtest trials
 

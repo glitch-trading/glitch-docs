@@ -17,6 +17,9 @@ active feeds.
 | [Binance USD-M trade candles](binance.md) | Bulk BTCUSDT, ETHUSDT and SOLUSDT futures trade candles |
 | [Binance USD-M mark-price candles](binance.md) | Mark-price bars for those futures symbols |
 | [Binance USD-M funding](binance.md) | Monthly funding units for those futures symbols |
+| [Hyperliquid perpetual candles](feeds-hyperliquid.md#managed-feeds) | Candles for the declared perpetual markets at 1m, 5m, 15m, 1h, 4h or 1d |
+| [Hyperliquid perpetual funding](feeds-hyperliquid.md#managed-feeds) | Hourly funding rates for the same markets |
+| [Uniswap v3 pool days](feeds-uniswap.md) | Daily token0 price OHLC and USD volume for one pool, read from a subgraph you name |
 
 Generic REST candles have no dashboard connector. Use the operator CLI in
 [Feeds](feeds.md#test-a-public-rest-endpoint) to test an endpoint or collect a

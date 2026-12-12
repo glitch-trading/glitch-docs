@@ -11,6 +11,34 @@ This research collector reads the [public mainnet info endpoint](https://hyperli
 - Only the most recent 5000 candles are served. The retention estimate includes the currently forming candle and marks the older requested prefix `retention-limited`. A wholly expired request spends no HTTP attempt. Windows use half-open UTC timestamps with closed bars only. If retention advances while a request waits, or the venue otherwise returns missing bars within the fetchable window, the page fails validation rather than claiming coverage.
 - Funding requests are split into at most 499 hourly slots per page, below the documented 500-element range limit. Original settlement timestamps and signed rates are preserved. Missing, duplicate, or out-of-order slots fail validation.
 
+## Managed feeds
+
+**Add feed** offers two Hyperliquid connectors. `hyperliquid_candles` takes one
+declared market and an interval of 1, 5, 15, 60, 240 or 1440 minutes.
+`hyperliquid_funding` takes one declared market at 60 minutes and writes a
+separate funding dataset. Neither accepts an endpoint. Both read
+`https://api.hyperliquid.xyz/info` through the shared pacer above.
+
+A sync covers closed buckets only. The job window ends at the last bucket
+boundary before the request, so the forming candle or funding hour is never
+requested. Candle pages hold up to 5000 rows and funding pages up to 499 hourly
+slots. A 31-day funding range takes two requests. Each job may spend 8.
+
+The venue serves only the most recent 5000 candles. A sync whose range starts
+earlier returns HTTP 409 and names the first UTC day that fits, for example
+`choose a range starting on or after 2026-12-09` for 1m candles. Sync a date
+range (`{"period":"2026-12-09..2026-12-12"}`) instead of a month for 1m and 5m
+feeds. Funding history has no such limit.
+
+Each page is staged and then moved to
+`ARCHIVE_ROOT/feeds/hyperliquid/{feed_id}/{job_id}/{start_ms}-{end_ms}/` with
+`request.json`, `response.json`, `manifest.json` and, for candles,
+`series.json`. Coverage is recorded only after a page validates. A page with a
+missing, extra, misaligned or malformed row fails the job as quarantined,
+keeps the raw response with a `quarantined` manifest and adds no coverage. HTTP
+429 fails the job without quarantine, cancels the feed's queued jobs and marks
+the feed stalled.
+
 ## Smoke sync
 
 ```sh
