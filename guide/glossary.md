@@ -9,10 +9,8 @@ order: 30
 | Term | Meaning |
 | --- | --- |
 | [Feed](concepts/feed-archive-dataset.md) | A declaration of what to collect, including the source, instrument and data type. |
-| [Archive](concepts/feed-archive-dataset.md) | Stored records from collection or fixture generation, with provenance and coverage. |
+| [Archive](concepts/feed-archive-dataset.md) | Stored records from collection, with provenance and coverage. |
 | [Dataset](concepts/feed-archive-dataset.md) | An identified collection of records of one type for a feed. A run can select a window of a dataset from the archive and record the exact input hash. |
-| [Mock mode](concepts/mock-real.md) | A mode that uses synthetic fixtures for the documented mock paths. |
-| [Real mode](concepts/mock-real.md) | A mode that uses configured sources or supplied artifacts. Coverage and evidence still need verification. |
 | [Venue](concepts/venues.md) | A market source with its own pricing mechanism. |
 | [Order book](concepts/venues.md) | A central limit order book (`clob`) with bid and ask levels and available size. |
 | [AMM](concepts/venues.md) | An automated market maker (`amm`) whose public pool state supports quotes at size. |

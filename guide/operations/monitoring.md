@@ -6,7 +6,7 @@ order: 50
 
 | Signal | What to watch |
 | --- | --- |
-| Service health | Feeds probes `/api/health` and Lab probes `/api/lab/studies` with their configured Host and token. Check separately through the HTTPS proxy to detect routing and auth failures. In real mode inspect public feed freshness independently. |
+| Service health | Feeds probes `/api/health` and Lab probes `/api/lab/studies` with their configured Host and token. Check separately through the HTTPS proxy to detect routing and auth failures. Inspect public feed freshness independently. |
 | Runner | Track failed or stuck paper jobs and runner restarts. The runner has no Compose health check and logging is disabled. A healthy feeds HTTP response alone gives no runner verdict. |
 | Disk | Watch free bytes and inodes on the filesystems holding volumes, logs, images and build cache. Track daily archive growth and backup size. Review cache usage before cleanup. |
 | Memory | Watch host memory and container restarts or OOM exits during builds and replays. The runtime limits are separate from build resource use. |

@@ -12,7 +12,7 @@ attempt record. [N](../glossary.md) counts distinct attempts across the
 research record, including dead ends that never reach the runner. Keeping the
 failures visible shows how much search preceded a result.
 
-**Worked example (mock).** The hourly lifecycle fixture records 1 completed,
+**Worked example (fixture).** The hourly lifecycle fixture records 1 completed,
 1 failed and 2 cancelled trials. Their trial numbers are 1 through 4. For
 this set of attempts, N is 4 even though only one produced a result. Trial
 count and trade count measure different things.

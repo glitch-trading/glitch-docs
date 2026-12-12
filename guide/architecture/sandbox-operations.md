@@ -89,14 +89,3 @@ removes the orphaned socket. A busy lock, an unavailable lock file or an
 unexpected file at the listener path fails the trial. Keep the socket volume
 dedicated to these two services, with feeds as its sole writer. Keep the archive
 volume on rollback.
-
-CI builds both images and exercises the deployed mock HTTP path from draft to
-persisted result. The same check asserts the actual runner cgroup limits, lack
-of network and sensitive mounts, the restart boundary, seccomp and worker limits,
-lookahead rejection, bounded output, timeout and missing-runner behavior.
-CI attempts inode creation and timestamp changes while the full evaluation
-uses CPU and memory. It verifies prefixes see unchanged metadata and cannot
-read the cgroup counters. Another test primes metadata through `stat` in
-`/proc`, `/proc/sys` and `/sys` and checks that feeds still rejects the biased
-signal. CI also checks read and write denial on a test-only mount and proves
-a blocked Landlock syscall prevents execution.

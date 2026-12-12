@@ -12,7 +12,7 @@ order: 10
 | Archive | Stored records, provenance and observed coverage. |
 | Dataset | The named collection a consumer selects. A backtest also fixes a time window and hashes the replay input. |
 
-**Worked example (mock).** The `hl-btc-1h` feed specifies BTC candles at
+**Worked example (fixture).** The `hl-btc-1h` feed specifies BTC candles at
 60-minute intervals. In the archive fixture, a March 2026 backfill publishes
 hourly records. The backtest catalog selects a 48-hour window from available
 coverage, and replay loads 48 candles from the named dataset. A requested

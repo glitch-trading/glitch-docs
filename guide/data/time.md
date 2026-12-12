@@ -12,10 +12,10 @@ alongside the value.
 | Clock | Interpretation |
 | --- | --- |
 | Venue event time | The venue timestamp on a book or trade when supplied. |
-| Candle boundary | UTC bucket start and end. Live Coinbase candle source time is bucket end. Synthetic trade-derived candle source time is the last included trade. |
+| Candle boundary | UTC bucket start and end. Live Coinbase candle source time is bucket end. Trade-derived candle source time is the last included trade. |
 | Block time | Header timestamp for pinned EVM quotes and logs. Multiple events share it. The block hash identifies the sampled state, and log index orders swaps within that block. |
 | Receipt time | Collector wall clock when data arrived. Coinbase product stats use it as their source time because that payload has no venue timestamp. |
-| Sample time | Placement on a quote history chart. Live Coinbase uses actual book receipt time. Mock quote histories use synthetic samples. |
+| Sample time | Placement on a quote history chart. Live Coinbase uses actual book receipt time. |
 | Monotonic elapsed time | Request duration measured without wall-clock adjustments. It is an interval, with no UTC timestamp. |
 
 For a causal replay, use recorded publication or receipt evidence to

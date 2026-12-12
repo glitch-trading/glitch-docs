@@ -1,6 +1,6 @@
 ---
 title: Feeds HTTP access
-description: Check the Host and Origin rules for Feeds requests and identify mock responses.
+description: Check the Host and Origin rules for Feeds requests.
 order: 4
 ---
 
@@ -12,12 +12,8 @@ order: 4
 | `Origin` | Required except for GET and HEAD. When present, it must exactly match the expected scheme and lowercased Host. The scheme is `http` for direct requests and `https` for allowed proxy hosts. |
 | `X-Glitch-Proxy-Token` | Required on every request when the wildcard listener is configured. The request value must match the token loaded from the file supplied with `--proxy-token-file`. |
 
-A valid host and origin are access checks. Each route still enforces its own
-methods and parameters.
-
-Pass `--mock` to the Feeds `serve` command to select synthetic sources. Route JSON objects
-receive `"mock": true`. Access checks happen before the route receives a
-request. Mock responses can help check data shape and paper workflows.
+A valid host and origin are access checks. They run before the route receives
+a request. Each route still enforces its own methods and parameters.
 
 ## Health
 

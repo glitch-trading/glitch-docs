@@ -10,8 +10,7 @@ For a Binance Spot or USD-M connector, open **Dataset terms** in **Add
 feed** and review the linked terms and notice. Select **I accept the terms
 for these feeds** before creating them. The service requires the current
 `terms_acceptance` value declared by the connector schema and stores that
-version with the managed feed. Mock mode exercises the consent UI without
-sending a Binance request.
+version with the managed feed.
 
 Binance live WebSocket collection is separate: the owner accepted Binance's
 Terms of Use for public market streams on 2026-12-10, recorded as

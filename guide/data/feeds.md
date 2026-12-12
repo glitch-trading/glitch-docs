@@ -8,8 +8,7 @@ order: 20
 
 | Path | Flow | Storage |
 | --- | --- | --- |
-| Markets, real mode | An explicit Coinbase taker fee enables public BTC-USD polling. Markets reads the cache. | Memory. Book history keeps one snapshot per receipt minute for up to 24 hours. Restart clears it. |
-| Markets, mock mode | The service builds synthetic books, trades, candles and pool quotes from fixtures. | Generated in memory. Look for **MOCK DATA**. |
+| Markets | Venues streamed with `--live-sources` appear as recorded pairs. An explicit Coinbase taker fee separately enables public BTC-USD polling, which reads its own cache. | Recorded pairs read the rolling replay archive. Polling keeps one book snapshot per receipt minute in memory for up to 24 hours. Restart clears it. |
 | Archive | **Backfill** queues a supported backfill for the selected period. The worker validates the fetched inputs. | Local archive files and SQLite job evidence. Keep them together. |
 | Offline Coinbase WebSocket replay | Import an operator-supplied single-product capture. A fresh snapshot is required after a gap. | Bounded local recording archive. |
 | Standalone collectors | An operator starts a bounded public capture or one-shot quote sample. | Each collector defines its own output. These runs do not populate Markets. |
@@ -20,8 +19,7 @@ after it moves from Active to Recent. If Feeds, Archive or Jobs cannot load,
 the dashboard shows the error and retries the read after three seconds.
 Backfill and cancel requests are sent only when you use their controls.
 
-In **Add feed**, **Keep fresh in mock mode** is available for Hyperliquid
-candles. The scheduler targets the latest eligible closed bucket after a
+A registry feed with a `keep_fresh` schedule is followed. The scheduler targets the latest eligible closed bucket after a
 five-second offset. It skips earlier slots after downtime. Use **Stop
 following** to pause scheduling. Use Archive coverage to inspect missed
 buckets. Archive syncs for Coinbase and Binance are manual.
@@ -57,25 +55,17 @@ through the feed service. Each event identifies its time basis. Gap events
 mark where consumers should reset their state. The offline importer works
 with the default disabled live-source configuration.
 
-## Edit a mock REST source
-
-Open a registered REST feed from **Feeds** to edit its HTTPS endpoint, auth
-reference, or response mapping. **Save source** validates the request
-template, pagination and JSON pointers before applying the changes together.
-After a sync is queued, create a new feed ID to change the source.
-
 ## Test a public REST endpoint
 
-The dashboard's **Test endpoint** button runs the connector against offline
-fixtures in mock mode. To make a one-time request to an unauthenticated public
-REST candle endpoint, run the Feeds CLI with explicit public access:
+To make a one-time request to an unauthenticated public REST candle endpoint,
+run the Feeds CLI with explicit public access:
 
 ```sh
 glitch-feeds test-rest-endpoint --public < feed.json
 ```
 
-Use the REST feed definition accepted by **Add feed**, including its explicit
-`rest_settings` mapping. For example:
+Pass a REST feed definition with an explicit `rest_settings` mapping. For
+example:
 
 ```json
 {
@@ -103,7 +93,7 @@ response to 512 KiB. Pacing writes the local cache file
 and applies a shared cooldown. An HTTP 451 stops the command with a geographic
 restriction error.
 
-The output contains one normalized candle under `rows` and `"mock": false`.
+The output contains one normalized candle under `rows`.
 An empty, extra or invalid candle fails the dry run. The command does not
 register a feed or write evidence. Use the separate operator auth mode below for an endpoint that requires a
 bearer token.
@@ -122,10 +112,9 @@ collection.
 The command writes normalized JSON to stdout only after validating the full
 window. Missing, duplicate, out-of-order, or extra candles fail collection.
 
-Like `test-rest-endpoint`, this explicit operator command bypasses the
-registry's `mock_only` flag. Public collection rejects auth references and
-never writes to the feed registry or archive. Both commands use the same local
-pacing cache. Dashboard public testing and managed collection remain disabled.
+Public collection rejects auth references and never writes to the feed
+registry or archive. Both commands use the same local pacing cache. The
+dashboard cannot test or collect REST endpoints.
 
 ## Import a Bitget v3 public session
 
@@ -196,13 +185,13 @@ Replay uses the existing recording endpoint and configured top depth, age
 and logical payload caps. The command's final JSON includes record counts,
 last observation time, receipt-minus-venue time, gaps and reconnects.
 Dashboard health still describes the server's collector availability.
-The standalone capture command does not start with the server or in mock mode.
+The standalone capture command does not start with the server.
 
 ## Stream live market data
 
 `glitch-feeds serve --live-sources FILE` connects to the public WebSocket feed
 of every venue with `real = true` and records each configured instrument into
-the rolling replay archive. It is off in mock mode and in the checked-in
+the rolling replay archive. Every venue is off in the checked-in
 configuration. Copy `config/live-sources.toml`, set `real = true` per venue,
 and for Binance add the accepted terms version:
 
@@ -213,7 +202,7 @@ terms = "binance-terms-of-use-v1"
 instruments = ["BTCUSDC", "ETHUSDC", "SOLUSDC", "BTCUSDT", "ETHUSDT", "SOLUSDT"]
 ```
 
-The loader rejects Binance real mode without that value, any other value, and
+The loader rejects a Binance venue with `real = true` without that value, any other value, and
 `terms` on other venues.
 
 | Venue | Endpoint | Channels |
@@ -244,15 +233,14 @@ total reconnects and gaps. It refreshes every five seconds.
 
 Acceptance for managed archive feeds does not grant permission to start
 WebSocket collection. Binance live collection needs the `terms` value above.
-The **MOCK DATA** badge identifies the offline service mode. Offline replay can
-contain recorded events even while the corresponding collector is off.
+Offline replay can contain recorded events even while the corresponding collector is off.
 
 ## Binance WebSocket depth reconstruction
 
 The collection crate can reconstruct a single Binance Spot or USD-M depth
 stream from a REST snapshot and raw diff payloads supplied by a caller. The
-decoder has no network access. `serve` supplies the transport when Binance
-real mode has recorded terms acceptance (see Stream live market data).
+decoder has no network access. `serve` supplies the transport when the Binance
+venue with `real = true` has recorded terms acceptance (see Stream live market data).
 
 Spot uses the diff's first and final update IDs. USD-M requires the first
 accepted diff to cover the snapshot ID and subsequent diffs to link through
@@ -283,7 +271,8 @@ glitch-feeds test-rest-endpoint --auth-env auth.env < feed.json
 ```
 
 On Unix, create a regular UTF-8 file with mode `0600` in a directory you
-control. Use two literal assignments, one for the bearer token and one
+control. Pass the file directly. The command rejects a symbolic link or named pipe
+as the auth file. Use two literal assignments, one for the bearer token and one
 for the exact rendered request URL, including its query string:
 
 ```dotenv
@@ -299,4 +288,3 @@ requires updating the URL in the operator file. Keep credentials and their
 file out of source control. The CLI sends the value only in the Authorization
 header using the same guarded transport as the public dry run and rejects
 samples that echo the token. This command has no registry or archive access.
-The dashboard continues to use offline fixtures in mock mode.

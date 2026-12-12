@@ -18,7 +18,7 @@ For equity of 100, 110 and 99, the net return is −1% and the last chart drawdo
 
 ## Compare runs
 
-Under **Dashboard backtests**, pick **Run** and **Compare with**. Result cards are shown together and the radar overlays completed trials that have radar metrics. Match the feed, window, parameters and fee before comparing a version change. Keep the **MOCK** badge and provenance in view when interpreting a result.
+Under **Dashboard backtests**, pick **Run** and **Compare with**. Result cards are shown together and the radar overlays completed trials that have radar metrics. Match the feed, window, parameters and fee before comparing a version change. Keep provenance in view when interpreting a result.
 
 ## Stress fees
 

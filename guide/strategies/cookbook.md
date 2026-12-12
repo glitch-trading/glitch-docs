@@ -1,12 +1,12 @@
 ---
 title: Strategy cookbook
-description: Paste three small Python strategies into the editor and try them on mock hourly data.
+description: Paste three small Python strategies into the editor and try them on hourly data.
 order: 80
 ---
 
 # Strategy cookbook
 
-Paste one example at a time into an editable strategy and save a new version. Run the [backtest form](backtests.md) on a covered window with parameters `{}`. Start with a mock archive to exercise the editor and runner. A funding example on that archive stays flat because its funding rates are zero.
+Paste one example at a time into an editable strategy and save a new version. Run the [backtest form](backtests.md) on a covered window with parameters `{}`.
 
 ## Flat baseline
 

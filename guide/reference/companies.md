@@ -7,9 +7,8 @@ order: 2
 # Company configuration
 
 [`config/companies.toml`](https://github.com/glitch-trading/glitch-core/blob/main/config/companies.toml) is embedded when
-Feeds builds. In non-mock mode, `GLITCH_COMPANIES_ENABLED=1` loads it.
-Unset or `0` disables the registry. Any other value is rejected. Mock mode
-uses a separate bundled fixture.
+Feeds builds. `GLITCH_COMPANIES_ENABLED=1` loads it. Unset or `0` disables
+the registry. Any other value is rejected.
 
 The file contains a required array of `[[companies]]` tables. Unknown fields
 are rejected at every level.

@@ -6,7 +6,7 @@ order: 40
 
 | Volume | Recovery scope |
 | --- | --- |
-| `feeds-data` | Preserve both mode directories. Keep each archive, jobs database and research registry together. Real feeds default to `registry.sqlite3` beside `jobs.sqlite3`. Mock feeds use `mock-research.sqlite3`. |
+| `feeds-data` | Keep the archive, jobs database and research registry together. Feeds default to `registry.sqlite3` beside `jobs.sqlite3`. |
 | `lab-data` | Preserve the settled viewer snapshot and sibling `artifacts/` together. |
 | `terminal-tls` | If the terminal is enabled, protect this backup as private key material. |
 | `strategy-socket` | Runtime socket. Recreate it as part of service startup. |

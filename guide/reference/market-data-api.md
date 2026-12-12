@@ -5,13 +5,12 @@ order: 220
 ---
 
 The feeds server exposes read-only JSON under `/api/markets` with its existing
-Host, Origin and proxy-token checks. Compose mock mode serves a synthetic
-`BTC-USD` comparison across Hyperliquid BTC perpetual, Binance BTCUSDC spot and
-Coinbase BTC-USD spot. The comparison uses a fixed synthetic USDC/USD ratio of 1.
-The catalog retains each native symbol, quote currency and instrument type.
-Every successful mock response carries `mock: true` and `label: "MOCK DATA"`.
-Real-mode discovery returns an empty catalog with `status: "not_supported"`
-unless a live source is explicitly enabled.
+Host, Origin and proxy-token checks. The catalog lists markets from the sources
+enabled at startup: [Coinbase spot polling](#opt-in-live-spot-markets),
+[venues recorded with `--live-sources`](../data/markets.md#recorded-live-markets), a [captured ETH-USDC pool](#captured-eth-usdc-pool)
+and registry-backed RWA archives. With none enabled, discovery returns an empty
+catalog with `status: "not_supported"`. The catalog retains each native symbol,
+quote currency and instrument type.
 
 | GET path | Query | Response |
 | --- | --- | --- |
@@ -25,18 +24,14 @@ unless a live source is explicitly enabled.
 
 Decimal prices, quantities, rates and basis points are JSON strings. Times are
 Unix milliseconds. The source time is the venue timestamp where the wire schema
-provides it. `time_basis: "receipt"` identifies synthetic receipt time on
+provides it. `time_basis: "receipt"` identifies receipt time on
 timestamp-free messages. Trades use venue event time and candle source time is
-the last included trade. Stats report a unit for each available value. The mock
-24-hour volume figures are standalone venue fixtures. The funding countdown is
-computed from the mock hourly schedule.
+the last included trade. Stats report a unit for each available value.
 
 Successful quote sides carry fee-adjusted `price` and `gross_price` as
 volume-weighted quote currency per base unit. A side with insufficient book size
 reports `insufficient_depth` and `available_size`. It omits both prices. Fees
-assume quote-currency taker charges on both sides. Set
-`GLITCH_MARKET_MOCK_TAKER_BPS=4.5,10,60` in Hyperliquid, Binance, Coinbase order
-to override the demo values. These are configurable assumptions for mock data.
+assume quote-currency taker charges on both sides.
 The ranking includes only venues with two current, complete quotes at the
 requested size. Each row gives the source time, fee-adjusted bid and ask, their
 signed offsets from the reference, and `spread_bps`, sorted narrowest first.
@@ -45,103 +40,21 @@ its venue, price, timestamp, time basis and status. Depth offsets are signed as
 `10,000 × (level price − reference) / reference`. Cumulative size starts at each
 venue's best price.
 
-Mock history is generated for one-minute samples inside a rolling 24-hour
-window. Each venue contributes one parsed trade per minute. Polls within the same
-minute see the same book, trades and candles. The countdown follows server time.
-The server stores no mock market samples on disk and materializes at most 1,440
-points per venue per quote request. Consumers can render unavailable values as
+Quote history covers one-minute samples inside a rolling 24-hour window.
+Consumers can render unavailable values as
 gaps. Statuses include `ok`, `stale` (current observation more than two minutes
 old), `missing`, `not_supported` (such as funding for spot) and
 `insufficient_depth`. Unknown markets or venues return 404. Unsupported query
 parameters return 400.
 
-The wire fixtures use [Hyperliquid WebSocket subscriptions](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions),
-[Binance Spot WebSocket streams](https://developers.binance.com/en/docs/catalog/core-trading-spot-trading/api/ws-streams/~)
-and [Coinbase Exchange WebSocket channels](https://docs.cdp.coinbase.com/exchange/websocket-feed/channels).
 Venue kinds in the shared contract are `clob`, `amm` and `pamm`.
 AMM connector work is tracked in #607 and dashboard work in #608.
 
-## Mock pAMM venues
-
-The catalog also lists `ETH-USDC` with `mock-pamm-a` and `mock-pamm-b`.
-Their `book` endpoints expose a ladder of observed two-token swaps from
-the same mock RPC sampler as `/api/connectors/evm/mock-quotes`. Each row shows
-one observed side, with the actual base quantity and average USDC per ETH.
-A buy uses ETH received as its base quantity. The opposite side is missing
-at that observation, and prices are never interpolated between observations.
-The response retains the block timestamp even as it ages, and labels the
-historical fixture stale when appropriate. The mock output amounts represent
-pool-fee-inclusive quotes. The book includes the pinned block hash, quoter gas
-units, and an estimated base-fee component in wei when the header provides a
-base fee. The estimate excludes priority fees and other transaction costs. Reverts appear in `failures` with their original input token and
-atomic input amount.
-
-The `mock-pamm-a` trades endpoint maps validated swap logs from the same
-synthetic block into ETH size and USDC per ETH, with sides from the pool
-taker's perspective. The response includes the block number and hash, the
-block timestamp, and its freshness. Rows are ordered by log index, with IDs
-formed from transaction hash and log index. The costs label identifies the
-data as pool token deltas and marks transaction gas and itemized fees unavailable. This single-block observation is
-available as a stale sample once its timestamp ages. `mock-pamm-b` has no
-configured swap source and its trades endpoint returns `not_supported`.
-
-pAMMs have no public depth curve. Candles and market stats remain
-`not_supported` because the block fixture supplies neither complete candle
-intervals nor a rolling volume measure.
-
-### ETH-USDC exact-base quote history
-
-The comparison endpoint uses a separate synthetic pAMM quote fixture with a
-bid and ask for the same base quantity. Venue A samples 0.01, 0.1, 1, 10 and
-100 ETH. Venue B samples the first four sizes. Other sizes return
-`not_supported` for the relevant venue, without prices or source timestamps.
-Exact-size matching uses decimal equality. No quotes are interpolated.
-
-Each supported size has a deterministic minute series bounded by the same
-24-hour window as the CLOB mocks. Its time basis is `synthetic_quote`.
-Reported prices include a synthetic pool fee in the fixture amounts. The
-fee breakdown, pre-fee price and gas cost are unavailable. The venue book
-and trades endpoints continue to show their separate block-pinned fixtures.
-Current quotes with both sides enter the spread ranking against the AMM
-reserve midpoint.
-
-## Mock public AMMs
-
-The ETH-USDC catalog lists two WETH/USDC pools. Both use local JSON-RPC
-`eth_call` reply fixtures with ABI-encoded words and a fixed synthetic block
-tag. API source times are minute-aligned synthetic snapshot times. The v2
-reserve varies deterministically by minute, and the same v3 state is repeated
-throughout the mock window. The pool book routes expose exact-base quote
-ladders. The comparison quote route uses the requested exact WETH amount in
-each direction, spending WETH on a sell and receiving WETH on a buy.
-
-| Venue | Pool state | Quote rounding | Cumulative depth |
-| --- | --- | --- | --- |
-| `mock-amm` | V2 `getReserves`, 30 bps input fee | Output floors to atomic USDC, exact-output input divides and adds one atomic USDC | Pre-fee marginal curve at 0.01, 0.1, 1, 10 and 100 WETH |
-| `mock-v3` | V3 `slot0`, active liquidity, fee tier, tick spacing, one bitmap word and initialized ticks | Each swap step rounds input and fee up and output down, then updates active liquidity at the tick | Pre-fee cumulative WETH and marginal price at initialized boundaries in the fixture |
-
-The API converts atomic USDC amounts to average prices rounded to eight
-decimal places. Gross prices rerun the same size without fees. When a
-fee-inclusive v3 sell fits but its fee-free counterpart exceeds the window,
-only the net price is available. Sizes outside supported liquidity return
-`insufficient_depth`; sells that round down to zero USDC report
-`not_supported`. Depth offsets use the v2 pre-fee reserve midpoint as a common
-reference. Pool trades, candles and stats remain unsupported.
-
-The mock v3 decoder covers one WETH/USDC bitmap word with positions closing
-inside that word on both sides. Collection across words, live RPC access, gas,
-transfer taxes, hooks and other curves are outside this fixture. Tests check
-v2 library rounding, published v3 swap-step vectors and independent rational
-quotes crossing initialized ticks.
-
-- [Uniswap v2 periphery quote formulas](https://github.com/Uniswap/v2-periphery/blob/master/contracts/libraries/UniswapV2Library.sol)
-- [Uniswap v3 core swap-step vectors](https://github.com/Uniswap/v3-core/blob/v1.0.0/test/SwapMath.spec.ts)
-
 ## Opt-in live spot markets
 
-In real mode, set `GLITCH_MARKET_COINBASE_TAKER_BPS` to an explicit decimal
+Set `GLITCH_MARKET_COINBASE_TAKER_BPS` to an explicit decimal
 from 0 to 1,000 to enable the live market source. An empty value leaves the
-source off. Compose forwards the setting and mock mode uses its own settings.
+source off. Compose forwards the setting.
 The configured number is a quote-currency taker fee assumption. It should
 reflect the intended research fee tier. Set `GLITCH_MARKET_SPOT_PAIRS`
 to a comma-separated selection from `BTC-USD,ETH-USD,SOL-USD`. The default is
@@ -151,14 +64,14 @@ All selected pairs use the same fee assumption.
 
 A background worker makes one public level-2 book request per configured
 pair each minute.
-It uses the shared Coinbase rate limiter and bounded response reader. The real-mode
+It uses the shared Coinbase rate limiter and bounded response reader. The
 container stores limiter state under its writable archive. Requests
 to the feeds API only read the cache. HTTP 429, 451, 401 and 403 stop polling for all configured pairs
 until operator restart. Malformed, auction, crossed and regressed snapshots
 leave the cache unchanged.
 
 The live catalog lists the configured spot pairs. The book, quote and depth
-routes return `mock: false`, with venue timestamps for validated books. Each
+routes carry venue timestamps for validated books. Each
 in-memory snapshot keeps at most the best 100 aggregated levels per side.
 Quotes beyond that visible size return `insufficient_depth`. Depth and quote
 ranking use the midpoint for the requested pair.
@@ -253,10 +166,10 @@ The request does not trigger an upstream call.
 
 The embedded `config/live-sources.toml` defaults every venue's `real` flag to
 false. Pass `--live-sources FILE` to `serve` to load a validated replacement.
-Outside mock mode `serve` streams every instrument of each `real = true`
-venue into the archive. Binance real mode requires
+`serve` streams every instrument of each `real = true`
+venue into the archive. A Binance venue with `real = true` requires
 `terms = "binance-terms-of-use-v1"`; archive terms acceptance does not enable
-live collection. `GET /api/live/venues` lists configured venues, and non-mock
+live collection. `GET /api/live/venues` lists configured venues, and
 `GET /api/health` includes the same list as `live_venues`. Each venue row has
 `state` (`disabled`, `connecting`, `live`, `degraded`, `blocked`),
 `blocked_reason` (`http_418`, `http_429`, `http_451`, `stream_error`),
@@ -291,8 +204,7 @@ append order, with receive time, venue time, time basis, UTC hour start
 last page, keep the last event’s cursor. A 409 means the cursor is unavailable. Restart replay without the cursor and clear any retained book. A client must also clear its book at a gap.
 Replay applies the current depth limit to stored books and computes book
 statistics from the levels it returns.
-The endpoint serves historical observations independently of current quotes
-and is disabled in mock mode.
+The endpoint serves historical observations independently of current quotes.
 
 The local SQLite archive indexes stream and UTC window, caps each import at
 256 KiB and each record at 32 KiB, and prunes the oldest retained payloads
@@ -316,7 +228,7 @@ Use a filesystem quota where a physical disk limit is required.
 
 ### Captured ETH-USDC pool
 
-In real feeds mode, set `GLITCH_MARKET_REPLAY_FILE=market-replay.json` to
+Set `GLITCH_MARKET_REPLAY_FILE=market-replay.json` to
 load a capture from the feeds archive root at startup. Compose passes this
 setting through and uses `/var/lib/glitch/real` as the real archive root.
 Leave the setting empty to disable replay. By default, feeds reads the capture
@@ -324,7 +236,7 @@ once at startup. Replay can coexist with configured live spot pairs and
 registry markets.
 
 Set `GLITCH_MARKET_REPLAY_RELOAD=true` to check for replacement files every
-60 seconds. This requires a valid capture at startup in real feeds mode.
+60 seconds. This requires a valid capture at startup.
 Write the complete capture to a separate file in the same archive directory,
 then atomically rename it to `market-replay.json`. In-place edits do not
 trigger a reload. Feeds validates the replacement before switching all

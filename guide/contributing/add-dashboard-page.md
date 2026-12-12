@@ -13,11 +13,11 @@ order: 9
   navigate only through their `navigate` prop: each window keeps its own
   location, so never read or push the browser URL from a page.
 - [ ] Use the existing API boundary. Handle loading, empty, stale, and error
-  states as applicable. Preserve mock labels and review the
+  states as applicable. Review the
   [viewer scope](https://github.com/glitch-trading/glitch-core/blob/main/AGENTS.md#scope-boundaries).
 - [ ] Test direct links, navigation, and the API response shape in
-  [dashboard tests](https://github.com/glitch-trading/glitch-web/tree/main/tests). Exercise the page in mock mode
-  where the backend has fixtures.
+  [dashboard tests](https://github.com/glitch-trading/glitch-web/tree/main/tests). Use test fixtures
+  for API responses.
 
 From the repository root, after [setup](setup.md), run these checks.
 

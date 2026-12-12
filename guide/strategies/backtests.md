@@ -17,6 +17,6 @@ order: 50
 
 For a worked input, 00:00 through 06:00 UTC on a covered past date selects six candles. A fee of 4.5 basis points on a fill of 2,500 costs 1.125 in quote currency.
 
-The dashboard starts with 10,000 cash, uses 25% exposure, a minimum notional of 10, five size decimals and zero modeled slippage. Funding uses the containing candle's open as a price proxy. Funding at an open settles before fills there. Mock mode supplies a mock archive, defaults to 4.5 basis points and uses zero funding rates. Mock results demonstrate the workflow.
+The dashboard starts with 10,000 cash, uses 25% exposure, a minimum notional of 10, five size decimals and zero modeled slippage. Funding uses the containing candle's open as a price proxy. Funding at an open settles before fills there. Enter the fee in basis points; the form has no default.
 
 Select **Run backtest** to record a trial. Failed and cancelled trials remain in the history and in the trial count. [Read the result](results.md) when processing ends.

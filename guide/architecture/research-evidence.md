@@ -11,8 +11,7 @@ credentials.
 
 Run feeds with `--research-registry /path/to/registry.sqlite3` to use the same
 registry as local Lab gates. Without this option, feeds uses `registry.sqlite3`
-beside the jobs database. Mock feeds use a separate `mock-research.sqlite3` and
-reject the override. Keep the jobs database and registry together when backing
+beside the jobs database. Keep the jobs database and registry together when backing
 up a feeds installation. The existing Compose services retain their mounts.
 Export a settled snapshot with the native Rust Lab CLI while feeds is running:
 

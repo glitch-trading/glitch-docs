@@ -22,5 +22,4 @@ order: 90
 - [ ] Test malformed and regressed input, missing data, restart behavior,
   rate limits and coverage gaps. For quotes, test fee handling, insufficient
   liquidity, rounding and the supported sampling window.
-- [ ] Document what users can see, what works only in mock mode and any
-  missing costs or coverage. Keep the research boundary paper-only.
+- [ ] Document what users can see and any missing costs or coverage. Keep the research boundary paper-only.

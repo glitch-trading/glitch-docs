@@ -16,7 +16,7 @@ order: 8
   catalog and route separately. The [market catalog](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-feeds/src/markets.rs)
   distinguishes instrument type from native quote currency and advertises
   archive coverage separately from quote providers.
-- [ ] Exercise the read path with mock data and keep live eligibility false.
+- [ ] Exercise the read path with test fixtures and keep live eligibility false.
   A market-data addition leaves the
   [execution and collateral boundaries](https://github.com/glitch-trading/glitch-core/blob/main/AGENTS.md#trading-invariants)
   in place.

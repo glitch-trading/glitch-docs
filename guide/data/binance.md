@@ -18,8 +18,9 @@ January 2025. The USD-M candle inputs use milliseconds.
 An unpublished unit can be missing even after the time window has ended.
 Read [Source terms](terms.md) before creating managed feeds.
 
-Markets shows a synthetic BTCUSDC spot book, candles and trades in mock
-mode. Its USDC/USD conversion is a fixed fixture assumption.
+When Binance is streamed with `--live-sources`, Markets shows its recorded
+books, trades and candles. USDC and USDT prices are shown as recorded,
+without conversion to USD.
 
 [Spot collection reference](feeds-binance.md) · [USD-M archive reference](feeds-backend.md#binance-usd-m-futures-archives)
 

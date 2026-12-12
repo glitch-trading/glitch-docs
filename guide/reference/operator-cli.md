@@ -105,3 +105,11 @@ List the available rules as JSON.
 ```sh
 glitch strategies
 ```
+
+Each JSON row includes a `verdict` and the `study` that set it.
+
+| Verdict | Meaning |
+| --- | --- |
+| `rejected` | No comparison for the rule passed the named study's declared gates. |
+| `observing` | The rule failed the named study's gates and was retained for observation on new data. This applies to `breakout_168_48`. |
+| `unvalidated` | The rule awaits a study. The `study` field is `null`. This applies to `ema_vwap_3`. |

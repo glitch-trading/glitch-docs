@@ -35,16 +35,14 @@ Native run details in the dashboard link gate results and trial entries by decla
 | --- | --- |
 | `EXPLORATORY` | Reused history, an explicitly exploratory declaration or insufficient proof of fresh data. |
 | `PROSPECTIVE` | Provenance establishes post-declaration collection and receipt under the frozen rules. The classifier flags insufficient coverage below 90 days or 30 fully accounted closes. The current viewer uses unverified provenance for its run badges, so a sealed inspection entry by itself does not award this badge. |
-| `SYNTHETIC`, `MOCK DATA`, `HYPOTHETICAL` | Fixture inputs, a marked mock snapshot, or simulated assumptions such as maker competition. These show accounting, diagnostics or modeled scenarios. |
+| `SYNTHETIC`, `HYPOTHETICAL` | Synthetic dataset inputs or simulated assumptions such as maker competition. These show accounting, diagnostics or modeled scenarios. |
 | `STALE` | The current code differs from recorded code. Keep the original result and its hashes. Use frozen source for replay or a fresh declaration for a new study. |
 | `CONTAMINATED` | An evaluation window begins before the frozen proposer cutoff. Treat the verdict as exploratory. |
 
-Try the funnel export offline from the repository root with a synthetic registry.
+Export the funnel from a registry without starting the viewer:
 
 ```sh
-mock_dir=$(mktemp -d)
-cargo run --locked --offline -p glitch-lab -- seed-mock "$mock_dir"
-cargo run --locked --offline -p glitch-lab -- ideas funnel "$mock_dir/registry.sqlite3" > "$mock_dir/funnel.html"
+cargo run --locked --offline -p glitch-lab -- ideas funnel registry.sqlite3 > funnel.html
 ```
 
-Open the file at `$mock_dir/funnel.html`. The mock idea records two round trips against a minimum of 100, a cost rejection and a synthetic holdout. This is a seeded verdict for reading the report. Research and paper records keep live eligibility false.
+Research and paper records keep live eligibility false.

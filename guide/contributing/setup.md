@@ -30,4 +30,4 @@ pnpm --dir ../glitch-web run build
 ```
 
 See [testing](testing.md) for the pre-push checks and the
-[mock quickstart](../quickstart.md) for a paper replay.
+[quickstart](../quickstart.md) for a paper replay.

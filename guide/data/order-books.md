@@ -15,7 +15,7 @@ from the highest. The quote uses the volume-weighted average price and
 then applies the assumed taker fee. Insufficient displayed size leaves
 that side unpriced. Depth shows displayed size before fees.
 
-In mock Markets, BTC-USD includes [Hyperliquid](hyperliquid.md),
-[Binance](binance.md), and [Coinbase](coinbase.md). The real-mode quote
-source is opt-in Coinbase BTC-USD. [Polymarket](polymarket.md) uses binary
+In Markets, BTC-USD can include [Hyperliquid](hyperliquid.md),
+[Binance](binance.md), and [Coinbase](coinbase.md) when they are recorded
+with `--live-sources`. Coinbase BTC-USD polling is a separate opt-in source. [Polymarket](polymarket.md) uses binary
 outcome books in separate research inputs.

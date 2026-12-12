@@ -82,9 +82,5 @@ chart labels the API's reference mid and uses a logarithmic base-size axis.
 Unavailable quote sides break their own chart lines, and the stats panel shows
 the units reported by each venue.
 
-Compose mock mode exposes ETH/USDC pAMM ladders from the block-pinned
-EVM sampler. The ladder retains the block, source time, fee assumption,
-quoter gas units, missing sides, and failed exact-input samples. The browser
-smoke visits both pAMM venues through the authenticated feeds API. Pool depth,
-time-series quotes, candles, trades, and stats are unavailable from this
-sampler. AMM adapters and real market discovery remain outside this slice.
+Markets shows no pAMM venues. The EVM sampler is a standalone operator
+command and its reports do not reach the dashboard.

@@ -7,8 +7,8 @@ order: 230
 The optional recordings overlay imports captured public market data through
 stdin. The current WebSocket adapters reconstruct captured frames offline.
 There is no continuous WebSocket recorder or recorder health API to deploy
-yet. Leave every venue's `real` flag off. The importer can run while the
-dashboard displays MOCK DATA, using its own volume and no network.
+yet. Leave every venue's `real` flag off. The importer uses its own volume and
+no network.
 
 ## Prepare and import
 

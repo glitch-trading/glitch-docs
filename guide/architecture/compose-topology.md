@@ -16,11 +16,11 @@ Operator -> terminal (8443) -> internal network -> terminal-broker -> Docker dae
 
 | Service | Role and reach |
 | --- | --- |
-| `feeds` | Serves the feeds dashboard and API, runs sync jobs and supervises paper replay. Uses the default network for public data in real mode and joins the trusted proxy network with the overlay. |
+| `feeds` | Serves the feeds dashboard and API, runs sync jobs and supervises paper replay. Uses the default network for public data and joins the trusted proxy network with the overlay. |
 | `lab` | Optional read-only research viewer under the `lab` profile. With the proxy overlay it joins only the trusted proxy network. |
 | `strategy-runner` | Evaluates dashboard strategy code. Its only shared volume carries the Unix socket, mounted read-only in the runner. |
 | `terminal` and `terminal-broker` | Optional operator HTTPS interface and broker. The broker connects to the Docker daemon for permitted container shells. Treat it as trusted operator infrastructure. |
 
-Base Compose publishes zero host ports. The terminal overlay publishes one listener on loopback by default. Feeds and Lab default to mock mode with synthetic inputs. Real Lab mode reads an operator-provisioned snapshot.
+Base Compose publishes zero host ports. The terminal overlay publishes one listener on loopback by default. Lab reads an operator-provisioned snapshot.
 
 See [dashboard deployment](../operations/compose-deploy.md) and [terminal configuration](../operations/terminal-config.md).

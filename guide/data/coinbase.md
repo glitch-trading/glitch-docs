@@ -10,7 +10,7 @@ order: 120
 BTC-USD and ETH-USD. Managed start dates begin at 2020-01-01. Sync
 collects eligible completed UTC days within the selected month.
 
-**Markets.** In real mode, an explicit `GLITCH_MARKET_COINBASE_TAKER_BPS`
+**Markets.** An explicit `GLITCH_MARKET_COINBASE_TAKER_BPS`
 from 0 to 1,000 enables spot polling. Set `GLITCH_MARKET_SPOT_PAIRS` to a
 comma-separated selection of BTC-USD, ETH-USD and SOL-USD. The default is
 BTC-USD. Each pair has a separate cache with at most 100 aggregated book
@@ -20,6 +20,8 @@ provides 24h base volume. Candle history uses completed five-minute source
 candles and aggregates them for the larger intervals.
 
 HTTP 429, 451, 401 and 403 stop polling until restart. A restart clears
-the Markets cache. Market views also work with synthetic data in mock mode.
+the Markets cache. `serve` refuses to start when a polled pair is also a
+recorded pair from `--live-sources`, because one source would hide the
+other.
 
 [Backfill and source details](feeds-coinbase.md) · [Market polling details](../reference/market-data-api.md#opt-in-live-spot-markets)

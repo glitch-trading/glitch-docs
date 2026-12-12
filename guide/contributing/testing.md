@@ -1,6 +1,6 @@
 ---
 title: Testing changes
-description: Choose checks for reproducibility, rejection behavior, mock providers, and container integration.
+description: Choose checks for reproducibility, rejection behavior, provider responses, and container integration.
 order: 4
 ---
 
@@ -18,8 +18,8 @@ python3 -m tools.golden.export verify --base origin/main
 | --- | --- |
 | Golden fixtures | Compare fixed inputs and exact expected outputs, including rejection cases. The archive check verifies digests and the unchanged manifest prefix. Follow the [fixture procedure](golden-fixtures.md) when appending a version. |
 | Property tests | Generate inputs and check an invariant across them. The impact-model tests check that estimated cost is monotone and inferred capacity respects the cost budget. |
-| Mock providers | Substitute offline responses at network edges. Run the normal parsing and archive paths and label the output as mock. See [mock feeds](../data/mock-feeds.md). |
-| Container checks | CI does not build the feeds, Lab or strategy runner images. Run `bash deploy/check-feeds-container.sh` and `bash deploy/check-recordings-container.sh` locally with Docker before changing deploy files, the sandbox or container wiring; set `GLITCH_WEB_DIR` if glitch-web is not at `../glitch-web`. The [workflow](https://github.com/glitch-trading/glitch-core/blob/main/.github/workflows/ci.yml) still checks the container terminal. |
+| Provider fixtures | Substitute recorded responses at network edges in tests. Run the normal parsing and archive paths. Fixtures stay in tests and never reach a running service. |
+| Container checks | CI does not build the feeds, Lab or strategy runner images. Run `bash deploy/check-recordings-container.sh` locally with Docker before changing deploy files, the sandbox or container wiring; set `GLITCH_WEB_DIR` if glitch-web is not at `../glitch-web`. The [workflow](https://github.com/glitch-trading/glitch-core/blob/main/.github/workflows/ci.yml) still checks the container terminal. |
 
 Add rejection and accounting regressions before changing financial behavior.
 For an example, run the [paper-sizing tests](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-risk/tests/paper_sizing.rs).

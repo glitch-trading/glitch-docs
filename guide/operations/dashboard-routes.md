@@ -19,18 +19,6 @@ links navigate to HTML reports at `/api/lab/coverage` and
 `/api/lab/calibration/{run_id}` through the same Lab proxy rule.
 The dashboard shows errors independently for each upstream.
 
-To exercise all Lab pages with deterministic inputs, seed a new or empty
-directory and serve it with the built dashboard:
-
-```sh
-glitch-lab seed-mock /tmp/glitch-lab-mock
-glitch-lab serve /tmp/glitch-lab-mock --web-dir web/dist
-```
-
-Open `/strategies/lab/1` or `/strategies?view=gates` on the listener address. The seeded directory has its own registry and mock marker. Lab parses
-the input files through its regular report readers and labels the responses
-and dashboard as mock. Use a fresh directory to seed again.
-
 ### Strategy evidence
 
 A dashboard strategy's Evidence tab links to the read-only Lab records with the
@@ -90,9 +78,8 @@ shell, but inventories, logs, and the terminal link require the admin API.
 The feeds dashboard serves `/markets/companies` and `/markets/companies/{id}`.
 The directory is informational. Equity tickers are profile identifiers.
 
-- Running feeds with `--mock` serves an offline fixture and marks responses and
-  pages **MOCK DATA**. For a regular feeds process, set
-  `GLITCH_COMPANIES_ENABLED=1` in its environment to serve the curated snapshot.
+- Set `GLITCH_COMPANIES_ENABLED=1` in the feeds environment to serve the
+  curated snapshot.
   The snapshot does not poll external sources.
 - Edit `config/companies.toml` and rebuild to change the curated snapshot. Each
   displayed fact has a source and a UTC check date. For `unknown`, the source
@@ -108,13 +95,10 @@ The directory is informational. Equity tickers are profile identifiers.
 ## Crypto news
 
 Open `/markets/news` for headline search, asset and company filters, and source
-health. The mock feeds service replays local RSS and Atom files through the same
-parser as the live collector. Mock headlines are labeled and link to example
-domains.
-
-Live news is opt-in. Set `GLITCH_NEWS_CONFIG` to an operator copy of
+health. Set `GLITCH_NEWS_CONFIG` to an operator copy of
 `config/news-sources.toml`, review the linked publisher terms, and enable only
-the intended sources. The service polls enabled sources every 15 minutes using
+the intended sources. Custom feeds added from the dashboard are polled as well
+(see [news sources](../reference/news-sources.md)). The service polls enabled sources every 15 minutes using
 conditional HTTPS requests. It refuses redirects and uses public IPv4 publisher
 addresses. It stops each polling cycle at the first HTTP 429 and honors the
 shared cooldown. Publisher article pages are opened only by the reader.

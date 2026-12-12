@@ -11,11 +11,6 @@ quote interface at specified inputs. Each result describes one side,
 input, output and sampled state. Report quote failures at their original
 sizes. A ladder of sampled results gives no continuous depth curve.
 
-Mock **ETH-USDC** has two pAMM venues. Their venue ladders use one-block
-exact-input results. Their comparison histories use separate synthetic
-bid and ask fixtures at matched base sizes. The comparison omits
-unsupported sizes and excludes gas. One venue also exposes synthetic swap
-logs from the observed block. Candles, stats and cumulative depth are
-unavailable.
-
-[Configured EVM quoters](evm-quoters.md) · [Mock market details](../reference/market-data-api.md#mock-pamm-venues)
+Markets lists no pAMM venues. Use the standalone
+[configured EVM quoters](evm-quoters.md) to sample one block of exact-input
+quotes and optional swap logs.

@@ -16,7 +16,7 @@ Separate venue journal            -> intents, order state events, halt events
 | Store | Write rules |
 | --- | --- |
 | Market archive | Rules depend on the format. Keep immutable captures and rejected inputs with their original hashes. Coverage ledgers record collected windows. See [market data](../data/feeds-backend.md), [tick captures](../data/tick-recordings.md), and [archive validation](../data/series-quality.md). |
-| Research registry | SQLite evidence tables reject updates, deletes, and replacement. A trial reservation and its outcome are separate records. Artifacts are addressed by content hash. Mock feeds use `mock-research.sqlite3`. |
+| Research registry | SQLite evidence tables reject updates, deletes, and replacement. A trial reservation and its outcome are separate records. Artifacts are addressed by content hash. |
 | Feeds jobs database | Job state and drafts change over time. Run note corrections add a note while retaining earlier notes. |
 | Order journal | The separate SQLite journal binds to one venue, network and account. It persists intent before a send permit and records transitions as new events. Paper dashboard jobs use their own database. |
 

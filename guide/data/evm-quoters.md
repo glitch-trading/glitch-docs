@@ -22,8 +22,7 @@ simulation, with itemized fees unavailable. Quoter gas units times the
 block base fee estimate only the base-fee component. Optional swap logs
 give pool token deltas in log order, with execution costs unavailable.
 
-The sampler writes a one-shot report to stdout. Markets continues to
-use fixtures for pAMMs.
+The sampler writes a one-shot report to stdout. Markets does not read it.
 
 [Sampler settings](feeds-backend.md#collect-a-configured-pamm-snapshot) · [Wire and cost details](feeds-evm.md)
 

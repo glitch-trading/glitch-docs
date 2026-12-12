@@ -13,7 +13,7 @@ are paper-only and live eligibility is false.
 
 | Start here | What you'll do |
 | --- | --- |
-| [Quickstart](quickstart.md) | Finish a dashboard or terminal backtest in mock mode. |
+| [Quickstart](quickstart.md) | Finish a dashboard or terminal paper backtest. |
 | [First strategy](strategies/first-strategy.md) | Change one input and see how the trial count changes. |
 | [Troubleshooting](troubleshooting.md) | Diagnose feed, runner, and setup failures. |
 | [Contributing](contributing/index.md) | Set up a checkout and verify a change. |

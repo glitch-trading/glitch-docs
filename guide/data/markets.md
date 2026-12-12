@@ -6,11 +6,11 @@ order: 50
 
 # Read Markets
 
-Choose a pair, then open a venue or its comparison. Check **MOCK DATA**
-and the instrument type before comparing spot and perpetual prices.
+Choose a pair, then open a venue or its comparison. Check the instrument
+type before comparing spot and perpetual prices.
 Registry-backed Hyperliquid RWA entries link to Archive datasets.
 
-In live spot mode, if a candle request fails or omits the latest completed
+With Coinbase spot polling, if a candle request fails or omits the latest completed
 five-minute bucket, the worker can try again on the next scheduled poll.
 Previously observed buckets stay visible within the retention window.
 
@@ -23,12 +23,10 @@ Previously observed buckets stay visible within the retention window.
 | Comparison | Select **Quote size** and **Quote window**. The ranking uses current, complete, fee-adjusted two-sided quotes at that base size, sorted by spread relative to the reference midpoint. |
 | Depth | Cumulative base size against signed price offset from the reference midpoint. Order-book depth uses displayed levels before fees. Public pool depth uses marginal prices before fees. pAMM depth is unavailable. |
 
-In the mock BTC-USD comparison, the Coinbase book supplies the reference
-midpoint and one USDC is valued at one USD. Default taker assumptions are
-4.5 bps for Hyperliquid, 10 bps for Binance and 60 bps for Coinbase. Real
-Coinbase uses the configured research fee. Pool quotes can already include
-pool fees. Read the fee label before comparing them. Gas is excluded from
-the mock pool comparison.
+In the BTC-USD comparison, the Coinbase book supplies the reference
+midpoint. Polled Coinbase quotes use the configured research fee. Pool
+quotes can already include pool fees. Read the fee label before comparing
+them. Gas is excluded from the pool comparison.
 
 **Synthetic calculation.** At a base size of 1, a model consumes 0.5 units at each of two levels
 priced at 100 and 110 for an average gross price of 105. With a 100 bps
@@ -36,6 +34,34 @@ quote-currency taker fee, the buy costs 106.05 per unit and the sell
 receives 103.95 per unit when the two sides are evaluated separately at
 those same levels. A size of 2 exceeds the displayed size, so the model
 reports insufficient depth with 1.5 units available. This example checks quote arithmetic.
+
+## Recorded live markets
+
+Every venue streamed with `--live-sources` (see
+[Stream live market data](feeds.md#stream-live-market-data)) appears in
+Markets. Instruments are grouped by base asset into one USD pair, for
+example BTC-USD, with one order-book venue per recorded instrument. A venue
+that records one instrument for the base keeps its name. Otherwise the ID adds
+the native quote or the instrument type, such as `binance-usdc` (spot USDC)
+and `binance-usdt` (USD-M perpetual), or `bitget-spot` and `bitget-perp`.
+USDC and USDT prices are shown as recorded, without conversion to USD.
+Recorded Hyperliquid RWA perpetuals join the registry-backed RWA pair of the
+same instrument. The dashboard shows that venue's Archive datasets.
+
+| View | Recorded source |
+| --- | --- |
+| Order book | Newest recorded book snapshot, up to the configured depth. |
+| Trades | Newest 50 recorded prints. Prints without an aggressor side are counted in `omitted_unknown_side` and left out. |
+| Candles | OHLC and base volume from recorded trades. A bucket appears only when the stream recorded all of it. A gap, the start of the archive or a bucket the stream has not passed yet leaves it missing. |
+| Stats | Mark and hourly funding from Hyperliquid asset context records. Other fields are not supported. 24h volume stays missing unless the archive covers the whole 24 hours. |
+| Comparison and depth | Each venue's newest book at every sampled minute. The reference midpoint is the first USD spot venue (Coinbase), otherwise the first USD venue. Quotes use book prices before fees, because no fee is configured for recorded venues. |
+
+A book, trade list, candle series or stat is **stale** when its newest
+record is older than two minutes or the stream's newest record is a gap.
+A book is also stale once any gap follows it.
+Stale and missing samples never rank. The per-stream payload limit
+(`payload_bytes_per_stream`) bounds history. Busy book streams can keep only
+minutes of records, so their candles stay missing.
 
 [Market data API](../reference/market-data-api.md) · [Correctness limits](correctness.md)
 

@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Run a paper backtest with mock data in the dashboard or from a terminal.
+description: Run a paper backtest in the dashboard or from a terminal.
 order: 2
 ---
 
@@ -17,28 +17,28 @@ cd glitch
 ## Dashboard
 
 Use the [Compose deployment](operations/compose-deploy.md#deploy-through-a-private-https-proxy)
-with an existing private HTTPS proxy, feeds in **mock** mode, and the
-**strategy-runner** service. The standalone feeds dashboard can display data.
+with an existing private HTTPS proxy and the **strategy-runner** service. The standalone feeds dashboard can display data.
 Completing a dashboard backtest requires the isolated runner.
 
 1. Open **Strategies**, enter a name under **New strategy**, choose the **Hourly
    momentum** template, and click **Create and open editor**. Close the editor
    window to return to the strategy.
-2. Open **Backtests** and check for the **MOCK** badge. Under **Hourly candle
-   feed**, choose `hl-btc-1h`. If it is missing, let the initial mock archive
-   sync publish coverage and reload the page.
-3. Keep the prefilled UTC range, the **4.5** basis-point fee, and **{}** in
-   **Parameters (JSON)**. Record these inputs if you plan to do the tutorial.
+2. Open **Backtests**. Under **Hourly candle feed**, choose `hl-btc-1h`. The
+   list shows only hourly archives with coverage in the archive root, so the
+   feed is missing until its archive is in place.
+3. Keep the prefilled UTC range, enter a fee such as **4.5** basis points, and
+   keep **{}** in **Parameters (JSON)**. Record these inputs if you plan to do the tutorial.
    The end of the range is exclusive. Click **Run backtest**.
 4. Wait for **done**. Read **Trades** for completed round trips, **Fills** for
    simulated executions, and **Equity** and **Drawdown** for how the paper
    account changed. The 48-hour default on a ready archive produces 49 equity
-   points, including starting equity. Mock replay assumes zero funding.
+   points, including starting equity. Funding comes from the archived
+   observations.
 
 ## Terminal
 
 With Python 3.12–3.14, `uv`, and the repository's [pinned Rust toolchain](contributing/rust.md),
-run this offline replay over four mock hourly candles. It uses a fixed signal
+run this offline replay over four synthetic hourly candles. It uses a fixed signal
 vector so the entry, exit, and fees can be checked by hand.
 
 ```sh
@@ -72,7 +72,7 @@ opens, so two fees of 0.024 account for the difference between 100 and 99.952.
 This terminal example uses its own in-memory inputs and creates no dashboard
 trial.
 
-Both runs demonstrate paper replay on synthetic inputs. They provide no
-evidence of real-world profitability or live eligibility.
+Both runs are paper replays. They provide no evidence of real-world
+profitability or live eligibility.
 
 [Change one strategy input next](strategies/first-strategy.md).

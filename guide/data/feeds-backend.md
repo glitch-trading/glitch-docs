@@ -39,7 +39,7 @@ per feed runs at a time. A repeat sync
 after termination can create a new job. If a queued declaration becomes
 unavailable, the worker cancels that job.
 
-The [market data API](../reference/market-data-api.md) serves the mock venue catalog, books,
+The [market data API](../reference/market-data-api.md) serves the venue catalog, books,
 trades, candles, stats, size quotes and cumulative depth from the same server.
 
 ## Registry and coverage
@@ -292,8 +292,7 @@ In **Add feed**, choose Binance USD-M trade candles, mark-price candles or
 funding. Select one or more symbols and the applicable intervals. One create
 action adds the selected combinations, up to the managed registry limit.
 The operator must read and accept the linked dataset terms before the
-dashboard can create Binance feeds. Mock mode uses generated wire data and
-makes no Binance requests.
+dashboard can create Binance feeds.
 
 Trade and mark-price candles backfill completed UTC days. Funding uses
 complete UTC calendar months. Set the start date to the first of a month
@@ -301,12 +300,6 @@ and select a completed month in Archive. Funding coverage counts archive
 hours verified by the funding parser. Settlement timestamps and rates are
 preserved at their original cadence. Unpublished archives report a missing
 unit and can be retried after publication.
-
-For dashboard-managed Hyperliquid candles in mock mode, select **Keep fresh
-in mock mode** when adding a feed. The scheduler fetches the latest eligible
-closed bucket after a five-second offset. The Feeds detail shows follow
-state, ingest latency and source round-trip time. Use Stop following to
-pause the schedule or disable the feed to stop all collection.
 
 USD-M timestamps are in milliseconds. The spot-only January 2025 unit
 change does not apply. Both candle datasets enforce complete coverage,
@@ -349,8 +342,6 @@ The feed service initializes the `user_feeds` table in its jobs SQLite
 database. `GET /api/connectors` describes the accepted Coinbase creation
 parameters. Writes require the same Host and Origin authorization as Sync.
 
-Use the [mock feed dashboard](mock-feeds.md) to exercise connector setup and coverage with simulated provider responses.
-
 ## Strategy drafts and backtest trials
 
 The feeds server keeps drafts and trial history in its jobs SQLite database. The
@@ -382,8 +373,7 @@ funding rows. It makes no network requests.
 Each accepted trial uses its global journal ID as the trial number, including
 trials recorded before global numbering. Failed, interrupted and cancelled
 trials count across drafts and versions.
-The response labels mock selections with `mock: true`, and `live_eligible`
-is always false. Limits include 8 KiB per source, 64 versions per draft, 128
+`live_eligible` is always false. Limits include 8 KiB per source, 64 versions per draft, 128
 user drafts including deleted drafts, 32 active trials, 4,096 total trials,
 8 KiB of log, and 512 KiB per persisted result. The range cap leaves room for both full
 series and up to two fills per hour.
@@ -397,19 +387,11 @@ minimum notional, five quantity decimals, the requested fee, zero slippage,
 and the archived funding observations. These are shared paper assumptions for
 the first hourly adapter.
 
-Mock mode writes a deterministic 48-hour replay fixture beginning at each
-eligible hourly declaration's start date. For the built-in BTC hourly archive,
-use `hl-btc-1h`, 2026-02-27 00:00 UTC through 2026-03-01 00:00 UTC, with the
-end exclusive. This archived fixture is separate from simulated provider
-backfill jobs. Fixture files carry a mock marker and a synthetic source identity.
-Real workers reject those files even when copied into a real archive root.
-
 The dashboard lists pairs at `/markets`, compares venues at `/markets/{pair}`,
 and opens a venue at `/markets/{pair}/{venue}`. Existing `/data/markets` links
-redirect. The real catalog lists registered Hyperliquid xyz RWA markets with
+redirect. The catalog lists registered Hyperliquid xyz RWA markets with
 links to their archive datasets, even when live providers are disabled. Those
-archive entries do not supply streaming market data. The offline mock market
-catalog contains crypto pairs only.
+archive entries do not supply streaming market data.
 
 ## Operator EVM RPC check
 
@@ -490,8 +472,8 @@ exact sampled inputs, outputs, errors, source timestamp and common block hash.
 A provider that rejects the hash selector yields failed observations. The gas
 estimate covers quoter gas times the block base fee. Configured fee pips are
 an ABI argument. Itemized fees and executed transaction gas are unavailable.
-The command writes the observation to stdout and leaves the server's AMM and
-pAMM routes on mock fixtures.
+The command writes the observation to stdout. The server's Markets routes do
+not read it.
 
 ## Bitget v3 protocol references
 

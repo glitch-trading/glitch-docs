@@ -12,14 +12,14 @@ order: 80
 | Live | Orders use real capital. The research workflow ends at paper. |
 | Live eligibility | Research outputs report `live_eligible: false`, including completed replays. |
 
-**Worked example (mock).** Trial 1 in the hourly lifecycle fixture completes
+**Worked example (fixture).** Trial 1 in the hourly lifecycle fixture completes
 with `state: done` and `live_eligible: false`. It has finished its paper
 replay and sent 0 real orders. Completion gives no authorization to trade.
 
 See [promotion and halt](../research/loop.md#human-promotion-and-halt)
 and the [backtest lifecycle fixture](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-feeds/src/backtests.rs).
 
-## Mock BTC exit boundary
+## BTC testnet exit boundary
 
 The Rust `glitch-exec-hl` library can exercise one native BTC testnet
 reduce-only IOC exit with an injected mock. It requires a fresh, account-bound

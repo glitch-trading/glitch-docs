@@ -6,7 +6,7 @@ order: 3
 
 # First strategy
 
-Start with the **Hourly momentum** draft and completed mock trial from the
+Start with the **Hourly momentum** draft and completed trial from the
 [quickstart](../quickstart.md). The template goes long when the current close
 is higher than the preceding close and stays flat otherwise.
 
@@ -17,7 +17,7 @@ is higher than the preceding close and stays flat otherwise.
    rising = i >= lookback_hours and candle.close > candles[i - lookback_hours].close
    ```
 
-2. Click **Save as new version**. In **Backtests**, use the same mock feed,
+2. Click **Save as new version**. In **Backtests**, use the same feed,
    UTC range, fee, and JSON parameters as before. Click **Run backtest**.
 3. Open both trials from the run history. Verify **Provenance** shows different
    strategy hashes and the same data hash. Compare **Trades** and **Fills**.
@@ -28,10 +28,10 @@ close because 102 is below 103. The revised version signals long because 102
 is above 100. The first two candles have too little history for the two-hour
 comparison.
 
-Call the number of recorded attempts **N**. In a fresh mock ledger with no
+Call the number of recorded attempts **N**. In a fresh ledger with no
 other submissions, the first run records trial **#1** and this rerun records
 **#2**, so N grows from 1 to 2. Saving source alone adds no attempt. Submitting
 a backtest that is accepted adds one attempt, even if it later fails or is
 cancelled. Trial numbers are shared across drafts, so an existing ledger may
-show higher numbers. A mock rerun is a comparison on the same inputs and
+show higher numbers. A rerun on the same inputs is a comparison and
 provides no independent evidence of strategy performance.

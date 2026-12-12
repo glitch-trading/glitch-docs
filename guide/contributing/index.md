@@ -13,7 +13,7 @@ glitch is a research and paper workspace. Live eligibility is false. Read the
 | --- | --- |
 | [Repository map](repository-map.md) | Find the code and preserved evidence. |
 | [Development setup](setup.md) | Install tools and build from locked dependencies. |
-| [Testing](testing.md) | Choose regression, property, mock, and container checks. |
+| [Testing](testing.md) | Choose regression, property, provider, and container checks. |
 | [Review and merge](review.md) | Prepare a branch and obtain owner approval. |
 | [Add a technique](add-technique.md) | Declare an offline research technique. |
 | [Add a connector](add-connector.md) | Collect and archive bounded public data. |

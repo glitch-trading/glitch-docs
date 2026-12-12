@@ -10,13 +10,14 @@ order: 30
 | --- | --- |
 | Order book (`clob`) | Walk the requested side's price levels until the quantity is covered. |
 | AMM (`amm`) | Compute the amount using public pool state, the pool's pricing rules and applicable fees. |
-| pAMM (`pamm`) | Use the sampled amount for the requested side and size. The mock comparison route reports unsupported sizes without interpolation. |
+| pAMM (`pamm`) | Use the sampled amount for the requested side and size. Unsampled sizes are unsupported, never interpolated. |
 
-The current AMM and pAMM market routes use mock fixtures. A quote describes a
+Markets prices AMMs only from an operator-loaded pool capture and lists no
+pAMM venues. A quote describes a
 sample under stated costs and timing. A [paper fill](paper-live.md) requires
 a separate fill model.
 
-**Worked example (mock).** Buying 1 base unit against asks of 0.5 at 100 and
+**Worked example (fixture).** Buying 1 base unit against asks of 0.5 at 100 and
 1 at 110 consumes 0.5 at each level. The average gross price is 105 quote
 units, or 106.05 with a 100-basis-point fee. A request for 2 units has only
 1.5 units of available depth and returns `insufficient_depth`.

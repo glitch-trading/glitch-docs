@@ -1,18 +1,16 @@
 ---
 title: "Hyperliquid data"
-description: "Find crypto and RWA perpetual archives, mock Markets data, and bounded public collectors."
+description: "Find crypto and RWA perpetual archives, recorded Markets data, and bounded public collectors."
 order: 110
 ---
 
 # Hyperliquid data
 
-Markets shows a synthetic BTC perpetual book, trades, candles and
-perpetual statistics in mock mode. Registry-backed RWA entries such as
+When Hyperliquid is streamed with `--live-sources`, Markets shows its
+recorded perpetual books, trades, candles, mark and funding (see
+[Recorded live markets](markets.md#recorded-live-markets)). Registry-backed RWA entries such as
 gold and silver expose Archive links. Historical crypto and RWA candles
 are declared in the [seed registry](https://github.com/glitch-trading/glitch-core/blob/main/config/data-feeds.toml).
-
-**Add feed** provides mock perpetual candles and hourly funding for the
-declared symbol list. Only the candle connector offers mock keep-fresh.
 
 The separate [public history collector](feeds-hyperliquid.md)
 reads closed candles and hourly funding. The candle endpoint serves a
