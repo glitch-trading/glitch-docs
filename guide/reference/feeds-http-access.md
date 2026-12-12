@@ -28,3 +28,39 @@ of 300,000 ms. It reports the difference as 240 seconds.
 | --- | --- |
 | 403 `request not authorized` | Host, Origin or proxy token fails the access check |
 | 500 `internal error` | The handler could not compute health. Feeds logs the underlying error. |
+
+## Services
+
+These routes list the upstream services Feeds depends on and replace an
+editable service's endpoint. [Service compatibility](service-compatibility.md)
+says what each replacement must implement. The routes take no query string.
+
+| Route | Body | Result |
+| --- | --- | --- |
+| `GET /api/services` | none | 200 `{"services": [...], "spec": "reference/service-compatibility"}` |
+| `PUT /api/services/<id>` | `{"endpoint": "<url or socket path>"}` | 200 `{"service": {...}}`. Saves to `services.json` in the archive root |
+| `DELETE /api/services/<id>` | none | 200 `{"service": {...}}`. Returns to the default |
+| `POST /api/services/<id>/check` | `{"endpoint": "<candidate>"}` | 200 `{"ok", "checks": [{"name", "ok", "detail"}]}`. Probes without saving |
+
+Each service has `id`, `name`, `group`, `protocol` (`rpc`, `rest`, `ws` or
+`socket`), `default_endpoint`, `endpoint` (the active one, or null when off),
+`custom`, `editable`, `status` (`live`, `degraded`, `connecting`, `blocked`,
+`error`, `disabled` or `unknown`), `applies` (`live` or `restart`), `spec` (an
+anchor in the compatibility page) and `note`. Endpoints come back with path
+and query replaced by `…`.
+
+Writes need `Content-Type: application/json`, a same-origin `Origin` and a body
+of at most 4 KiB with only the `endpoint` field. A check runs beside the
+request loop, at most two at a time, and takes up to about 10 seconds.
+
+Feeds reads `services.json` at startup. An unknown service ID, a read-only
+service or an endpoint that fails validation stops startup.
+
+| HTTP status | Cause |
+| --- | --- |
+| 400 | Query string, unknown or missing body field, body over 4 KiB, or an endpoint that fails the rules |
+| 404 | Unknown service ID or route |
+| 405 | Method not allowed on the route |
+| 409 | The service is read-only |
+| 415 | Write without `Content-Type: application/json` |
+| 429 | Two checks are already running |
