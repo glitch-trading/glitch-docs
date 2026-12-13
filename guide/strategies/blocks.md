@@ -6,30 +6,59 @@ order: 45
 
 # Block editor
 
-The [strategy editor](editor.md) window shows the blocks next to the Python. Blocks and Python are two views of the same `strategy.py`. Each valid change to the blocks rewrites the Python at once. Typed Python is read back as blocks when you pause typing for 0.3 seconds. Saving, drafts and versions work as in the strategy editor.
+**Blocks** and **Code** edit the same strategy. **Split View** shows both. Select **Nodes** beside **Trading rules** to open the palette in Split View. Hover over a node to preview its code or select it to keep the code highlighted.
+
+Double-click a function or class to open its diagram. You can open a method inside a class the same way. Select a parent in the path above the diagram to go back. Changes inside a diagram update the full script.
+
+Expand **Advanced Nodes** to add statements to the event handler. Statements run in insertion order after the trading rules calculate `long` and `short` and before the strategy records the signal. Arrows show data dependencies. Programming nodes use the same [restricted context](python-api.md#strategy-context) as the [Python editor](editor.md).
+
+Every trading graph requires one **Source**, one **Trigger** and one **Action**. Select a card in **Required** to edit it. You can move these cards. You cannot delete or duplicate them.
+
+**Trigger** selects when the strategy evaluates. Use candle close for a bar duration, cron for a UTC calendar schedule or fixed interval for a period in milliseconds. Order updates can filter by status. Trade ticks can filter by side. Quote updates use the midpoint of the best bid and ask. The [event API](python-api.md#event-inputs) describes the data each trigger needs.
+
+Choosing a trigger does not start a live subscription. The paper worker needs a matching input stream.
+
+Source accepts a comma-separated list of asset IDs such as `BTC, ETH` and venue IDs such as `hyperliquid, coinbase`. A blank list accepts any value. Each run uses one matching feed. A restricted source rejects missing or mismatched market data.
+
+Action maps the final signals to a target independent of the venue. Choose both directions, positive only, negative only or stay flat. The output is a signed target. It places no orders.
 
 | Block | Output | What it reads |
 | --- | --- | --- |
-| Price | Number | A candle field (open, high, low, close), now or N bars ago. |
-| Indicator | Number | Highest, lowest or mean of a field over the previous N bars, excluding the current bar, or % change of a field over N bars. |
+| Source | Market data | Asset and venue filters. |
+| Trigger | Matching events | Duration, schedule, order status or trade side. |
+| Price | Number | A price field now or N matching events ago. |
+| Indicator | Number | Highest, lowest, simple mean, weighted mean, population standard deviation, RSI or percent change. |
 | Number | Number | A decimal constant such as `0.02`. |
 | Compare | Condition | Input `a` against input `b` with `>`, `<`, `>=` or `<=`. |
 | All / Any | Condition | Two or more conditions joined with `and` / `or`. |
 | Not | Condition | The opposite of one condition. |
-| Long / Short | Signal | The target while its trigger is true. |
+| Long / Short | Signal | A condition on the trigger input. |
+| Action | Signed target | The final signals and direction setting. |
 
-The builder has a node palette on the left, the canvas in the middle and a side panel on the right. Select a block in the palette to add it. Drag from a block's right handle to another block's left handle to connect them. An input that takes one connection keeps the newest. Select a block to edit it in the **Inspector** tab. Press Delete or select **Delete block** to remove it. The **Python** tab shows the compiled `strategy.py`, or the problems that stop it from compiling.
+Rolling statistics use earlier matching events. The weighted average gives weights 1 through N from oldest to newest. RSI uses N changes from N + 1 completed prices and returns 50 for a flat window. Percent change compares the current price to the price N events earlier.
 
-The top bar edits the class name and shows whether the Python is up to date; select that status to open the **Python** tab. Strategies run on hourly bars only. The canvas has no execution path.
+The builder has a node palette on the left, the canvas in the middle and a side panel on the right. Select a block in the palette to add it. Drag from a block's right handle to another block's left handle to connect them. An input that takes one connection keeps the newest. Select a block to edit it under **Trading rules**. Press Delete or select **Delete block** to remove it. Select **Code** or **Split View** to see the strategy code.
 
-Each candle gets `1` when only the long trigger is true, `-1` when only the short trigger is true, and `0` otherwise, including when both are true. A missing Long or Short block never triggers. Every candle stays flat until the longest lookback has history. A 24-bar window starts deciding at the 25th candle.
+Moving a card changes its position only.
+
+With both directions enabled, each decision gets `1` when only the long trigger is true, `-1` when only the short trigger is true, and `0` otherwise, including when both are true. A missing Long or Short block never triggers. A 24-event window starts deciding on the 25th matching event.
+
+## Risk controls
+
+Add **Stop loss**, **Take profit** or **Max holding time** from the palette. Each block connects to Action automatically. Select it to change its limit. You can combine one of each.
+
+The percentage blocks compare the event price with the entry reference. Candle strategies use the next candle open for entry. Other strategies use the price at the entry decision. Percentage moves reverse sign for shorts. Holding time measures elapsed hours from the decision. Limits are checked only at matching events. When any limit is reached, the target goes flat. The same direction can trigger again only after its signal clears.
+
+These are paper targets. Candle triggers do not observe intrabar prices. Other triggers do not guarantee a fill at the observed price.
 
 ## Problems
 
-The Python changes only while every block is connected and valid. Until then the editor lists the problems and **Save as new version** stays disabled. A block that does not feed a signal is a problem, as is a loop or an input of the wrong type.
+The engine handles event iteration and output collection. You can add helper classes in **Advanced Nodes**. Hover over ⚠️ or select the block to read the error.
+
+Finish wiring the trading rules and correct any invalid statements before saving. Each trading block must feed a signal. The editor flags cycles, incompatible inputs and imports. Advanced nodes use Python variables and can stand alone.
 
 ## Converting Python to blocks
 
-The blocks show only Python in the exact form the block editor writes. The converter rebuilds that form from what it read and compares it line by line. On any difference, such as an extra statement, a changed warmup or regrouped parentheses, the blocks pane names the first line that differs until the Python is back in block form. Nothing is dropped silently. **Replace with block starter** swaps the source for a 24-bar breakout written as blocks.
+The editor recognizes trading rules and statements in the generated event handler. For custom Python outside that structure, Blocks displays the general programming diagram. Fix syntax errors in Python to restore the diagram.
 
 Block positions are not saved. Reopening a strategy, or editing the Python, lays the blocks out again.

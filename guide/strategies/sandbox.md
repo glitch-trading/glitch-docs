@@ -11,8 +11,8 @@ order: 30
 | Evaluation | 12 seconds wall time after the runner connects, with a separate 13-second connection deadline |
 | Worker CPU | 2 CPU seconds |
 | Memory | 128 MiB worker virtual address space and 128 MiB runner cgroup, with no swap |
-| Input | 4 MiB serialized, 2–10,000 hourly candles, up to 10,000 funding events and 65,536 source characters |
-| Worker output | One protocol byte plus one signed byte per candle. Extra standard output can invalidate the result. |
+| Input | 4 MiB serialized, 1–10,000 input events or 2–10,000 hourly candles with up to 10,000 funding events and 65,536 source characters |
+| Worker output | One protocol byte plus one byte per input. Event replay reserves 2 for skipped inputs. Extra standard output can invalidate the result. |
 | Supervisor | 130 seconds for archive reads, full-window and prefix evaluations, and paper replay |
 | Stored replay result | 512 KiB before the enclosing report |
 

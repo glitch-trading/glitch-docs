@@ -17,25 +17,17 @@ These are examples of the interface. None of them has shown an edge after costs.
 
 ## Writing a strategy
 
-A strategy is one self-contained Python file. The dashboard stores the file as source and core's sandbox runs it, so it can import only the standard library and `glitch.techniques._inputs`.
+A strategy is one self-contained Python file. Write dashboard strategies using the [preloaded context](python-api.md#strategy-context). The demos import types from `._context` for local checks. The uploader removes that line before sending the script.
 
 ```python
-from array import array
-from collections.abc import Mapping
-
-from glitch.techniques._inputs import Batch
-
-class Rising:
-    def signal(self, batch: Batch, params: Mapping[str, object] | None, /) -> array[int]:
-        batch.validate_closes()
-        candles = batch.candles
-        return array("b", (int(i > 0 and c.close > candles[i - 1].close) for i, c in enumerate(candles)))
+trigger("candle", "1h", 1)
+target = int(candle.close > candles[i - 1].close)
 ```
 
 Rules the sandbox enforces or checks:
 
-- Define exactly one class with a `signal` method and a no-argument constructor.
-- Return `array("b")` with one value per hourly candle: `1` long, `0` flat, `-1` short.
+- Write a script using the preloaded `batch` and `params`. Helper functions and classes are optional.
+- Start with one trigger. Set `target` to `1` for long, `0` for flat or `-1` for short.
 - Signal `i` may use `candles[0..=i]` only. It takes effect at the next open. The server reruns the strategy on shorter prefixes and fails the trial if an earlier signal changes.
 - Prices are `Decimal`. Compare them as `Decimal`, never as `float`.
 - `params` is the JSON object from the backtest form (`{}` by default) or `None`. Reject unknown keys rather than ignore them.
