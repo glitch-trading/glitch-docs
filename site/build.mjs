@@ -108,11 +108,12 @@ async function checkExamples(page) {
   for (const token of page.tokens) {
     if (token.type !== "fence") continue
     const lines = token.content.trimStart().split("\n")
-    const marked = lines[0].trim() === "# check" || /(?:^|\s)# check$/.test(token.info.trim())
-    if (!marked) continue
-    requireRule(/^(?:js|javascript)(?:\s+# check)?$/.test(token.info.trim()),
+    const info = token.info.trim()
+    const hasBodyMarker = lines[0].trim() === "# check"
+    if (!hasBodyMarker && !/(?:^|\s)# check$/.test(info)) continue
+    requireRule(/^(?:js|javascript)(?:\s+# check)?$/.test(info),
       page.path, "checked examples must be JavaScript")
-    if (lines[0].trim() === "# check") lines.shift()
+    if (hasBodyMarker) lines.shift()
     const script = `import assert from "node:assert/strict";\nconst mock = true;\n${lines.join("\n")}`
     try {
       await run(process.execPath, ["--permission", "--input-type=module", "--eval", script],
