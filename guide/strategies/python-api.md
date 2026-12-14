@@ -87,7 +87,7 @@ This is bounded paper replay. It provides no live order gateway, continuous stat
 
 <!-- END GENERATED API -->
 
-`Batch` also has `asset` and `venue`, each a `str` or `None`. The hourly archive runner supplies the instrument and venue in `batch.asset` and `batch.venue`. Both default to `None` for batches without market information. The archive runner always reports the venue `hyperliquid`, so a strategy whose source is restricted to another venue cannot run on an archived backtest. `evaluate_events` takes the pair from its `market=(asset, venue)` argument, so event replay can match any venue the host names.
+`Batch` also has `asset` and `venue`, each a `str` or `None`. The hourly archive runner supplies the instrument and venue in `batch.asset` and `batch.venue`. Both default to `None` for batches without market information. The archive runner reports `binance` for a Binance spot kline archive and `hyperliquid` for a Hyperliquid archive, and rejects any other venue with `Hourly archive venue does not match its source`. A spot archive reports its exchange symbol as `batch.asset`, such as `BTCUSDT`, and a Hyperliquid archive reports the base asset, such as `BTC`, so a source restricted to `BTC` does not match a spot archive. `evaluate_events` takes the pair from its `market=(asset, venue)` argument, so event replay can match any venue the host names.
 
 The worker supplies frozen event records. Candle bounds and funding timestamps use UTC milliseconds. A candle covers `[start_ms, end_ms)`. Only funding observations strictly before the decision are visible. Rates are fractions, so `0.0001` means 0.01%.
 
