@@ -17,29 +17,21 @@ These are examples of the interface. None of them has shown an edge after costs.
 
 ## Writing a strategy
 
-A strategy is one self-contained Python file. The dashboard stores the file as source and core's sandbox runs it, so it can import only the standard library and `glitch.techniques._inputs`.
+A strategy is one self-contained Python file. Write dashboard strategies using the [preloaded context](python-api.md#strategy-context). The demos begin with a `from ._context import ...` line so type checkers know the preloaded names. The uploader drops a leading import of `._context`, whatever names it lists, and rejects every other import. It checks that the file starts with one `trigger` followed only by `risk` calls, and leaves every other rule, including `target`, to the sandbox.
 
 ```python
-from array import array
-from collections.abc import Mapping
-
-from glitch.techniques._inputs import Batch
-
-class Rising:
-    def signal(self, batch: Batch, params: Mapping[str, object] | None, /) -> array[int]:
-        batch.validate_closes()
-        candles = batch.candles
-        return array("b", (int(i > 0 and c.close > candles[i - 1].close) for i, c in enumerate(candles)))
+trigger("candle", "1h", 1)
+target = int(candle.close > candles[i - 1].close)
 ```
 
 Rules the sandbox enforces or checks:
 
-- Define exactly one class with a `signal` method and a no-argument constructor.
-- Return `array("b")` with one value per hourly candle: `1` long, `0` flat, `-1` short.
-- Signal `i` may use `candles[0..=i]` only. It takes effect at the next open. The server reruns the strategy on shorter prefixes and fails the trial if an earlier signal changes.
+- Write a script using the preloaded `batch` and `params`. Helper functions and classes are optional.
+- Start with one trigger. Set `target` to `1` for long, `0` for flat or `-1` for short.
+- Signal `i` may use `candles[0..=i]` only. It takes effect at the next open. Event replay and hourly backtest both rerun the strategy on shorter prefixes and fail the trial if an earlier signal changes. `history` holds only the events up to the current one.
 - Prices are `Decimal`. Compare them as `Decimal`, never as `float`.
-- `params` is the JSON object from the backtest form (`{}` by default) or `None`. Reject unknown keys rather than ignore them.
-- Budget: 2 CPU seconds, 128 MiB, at most 10,000 candles, 8 KiB of source.
+- `params` is a JSON object or `None`. Reject unknown keys rather than ignore them.
+- Budget: 2 CPU seconds, 128 MiB, at most 10,000 candles or events, 8 KiB of source for the uploader.
 
 Files starting with `_` and files ending in `_test.py` are never uploaded.
 
@@ -54,7 +46,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy
 ```
 
-Each strategy has a behaviour case on hand-written closes and a look-ahead check using core's `glitch.techniques.lookahead.assert_causal`: signals on every prefix must equal the prefix of the full run, and altering later candles must not change them. `strategies/upload_test.py` runs each file the way the sandbox worker loads it, on 10,000 candles.
+Each strategy has a behaviour case on hand-written closes and a look-ahead check using core's `glitch.techniques.lookahead.assert_causal`: signals on every prefix must equal the prefix of the full run, and altering later candles must not change them. `strategies/upload_test.py` runs each file on 10,000 candles under a replica of the worker's rules: the same syntax and attribute allowlist, built-ins and scope names. The `glitch` build pinned in `uv.lock` has no event sandbox to call, so the replica can drift from core. The sandbox that accepts the upload is the final check.
 
 To test against a local core checkout instead of the pinned commit:
 
@@ -72,8 +64,8 @@ uv run python load.py                          # http://127.0.0.1:8080
 uv run python load.py --api http://127.0.0.1:9000
 ```
 
-`load.py` uses only the standard library. Each file becomes a strategy named after its stem. Unchanged sources are skipped and changed ones are saved as a new version of the same strategy. Any non-2xx response stops the run, and so does HTTP 429 or 451.
+`load.py` uses only the standard library. Each file becomes a strategy named after its stem. Unchanged sources are skipped and changed ones are saved as a new version of the same strategy. The script checks every file before it uploads any, so one invalid file stops the run with nothing sent. Any non-2xx response stops the run, and so does HTTP 429 or 451.
 
 `--api` must be the exact address the server bound. The server compares the `Host` header with that address and requires `Origin: http://<host>` on writes, so a hostname alias for the loopback address is refused when the server listens on `127.0.0.1:8080`. Servers behind core's reverse proxy also require a proxy token, which this script does not send.
 
-Loading adds strategies only. To run one, open **Strategies** in the dashboard, pick the strategy and version, and run a backtest on an hourly feed. Every submitted backtest counts as a trial, including failures.
+Loading adds strategies only. Open **Strategies** in the dashboard to inspect or edit one. Backtests are marked **Coming soon** in this version, so a loaded strategy has no run to start there.

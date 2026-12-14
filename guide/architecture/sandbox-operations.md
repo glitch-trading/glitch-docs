@@ -5,9 +5,12 @@ order: 236
 ---
 
 The [feeds Compose deployment](../operations/compose-deploy.md) starts a separate strategy
-runner. A draft defines one Python class with a no-argument constructor and
-`signal(batch, params)`. It returns one signed `array('b')` value per candle
-using −1, 0, or 1. Prices and funding use `Decimal`.
+runner. A draft is a script, not a class. It starts with one `trigger(kind, setting)`
+line, optionally followed by `risk(...)` limits, and assigns `target` to −1, 0 or 1 each
+time the trigger matches. The [Python strategy API](../strategies/python-api.md) lists
+the inputs and limits. The runner returns one decision per input. Classes and functions
+can hold helper code. A draft with no leading trigger, such as the earlier class with
+`signal(batch, params)` returning an `array('b')`, is rejected. Prices and funding use `Decimal`.
 
 ## Job lifecycle
 
@@ -19,15 +22,19 @@ volume read-only and has no Docker API, archive, ledger, job database or
 secret mounts. The project supports one feeds instance and one runner.
 
 Docker starts the runner with networking disabled. Each lifetime accepts one
-evaluation, whether it is the full window or a prefix, and then exits. Docker
+evaluation, either an event replay or an hourly backtest, run on the full input or on one
+of its prefixes, and then exits. Docker
 restarts it with fresh process and network namespaces and fresh container
 mounts. No evaluation shares a procfs mount with its predecessor. The trusted
 runner waits until it has been up for at least 10.1 seconds to avoid Docker's
-restart backoff. Feeds allows up to 13 seconds for each runner to connect and
-12 seconds for each evaluation to respond. It fails the trial if any runner
-is unavailable. The Rust service gives the full backtest supervisor 130 seconds,
+restart backoff. Each listener allows up to 13 seconds for each runner to
+connect and 12 seconds for each evaluation to respond, and fails the run if any
+runner is unavailable. For an hourly backtest the listener is the feeds
+supervisor. The Rust service gives the full backtest supervisor 130 seconds,
 including archive reads and native replay, so backtests can take longer than
-a single evaluation.
+a single evaluation. An event replay runs host-side through
+`glitch.sandbox.evaluate_events`, which listens itself and has no overall
+supervisor deadline.
 
 The runner sends each evaluation to a disposable process over pipes. That
 process inherits only those pipes and a null stderr, and starts with an empty
@@ -52,14 +59,22 @@ file size and descriptors. Before accepting a job, the supervisor checks
 the actual cgroup v2 memory, swap, CPU and PID limits, verifies loopback is
 the only interface, and rejects a writable message-queue mount.
 
-Inputs are limited to 4 MiB, 10,000 hourly candles and 65,536 source characters.
-Feeds accepts only exact-length signal vectors. It checks prefixes at
-roughly 25%, 50%, 75% and one bar before the end, deduplicating short histories
-and excluding funding from each prefix's next open onward. It reports the first
-mismatch and aborts. Agreement applies only to sampled cutoffs. The trusted
+Inputs are limited to 4 MiB and 65,536 source characters. An hourly backtest takes
+2 to 10,000 hourly candles and up to 10,000 funding events. An event replay takes
+1 to 10,000 events of any trigger kind and no funding, and it returns decisions
+without fills or metrics. For an hourly backtest, Feeds accepts only exact-length
+signal vectors. For an event replay, `evaluate_events` accepts only an exact-length
+decision vector, with a separate marker for a skipped event. Both then replay the draft
+on prefixes at roughly 25%, 50%, 75% and one input before the end, deduplicating short
+inputs, counting events or candles. A backtest prefix also excludes funding from its
+last candle's end onward. Each prefix is its own runner lifetime, so one run takes up
+to five evaluations. Feeds reports the first mismatch of a backtest and aborts, and
+`evaluate_events` raises a look-ahead error at the first mismatch of an event replay.
+Agreement applies only to sampled cutoffs. For a backtest, the trusted
 feeds supervisor compares the vectors and computes native paper fills and
-metrics from the validated signals, caps its report, and leaves results in the existing journal with
-`live_eligible: false`.
+metrics from the validated signals, caps its report, and leaves results in the
+existing journal with `live_eligible: false`. An event replay returns its decisions
+to the caller and no feeds endpoint serves it.
 
 ## Threat model and operations
 
@@ -80,8 +95,8 @@ host or VM to limit the scope of a kernel escape.
 From the same Compose project, `docker compose stop strategy-runner` disables
 backtest execution while leaving feeds available. Restart it with
 `docker compose up -d strategy-runner`. During each evaluation, the feeds
-supervisor holds an exclusive lock on `/var/lib/glitch/strategy-runner.lock`
-in the feeds data volume. Keep this lock file in place while feeds runs.
+supervisor, or the host process running an event replay, holds an exclusive lock
+on `/var/lib/glitch/strategy-runner.lock` in the feeds data volume. Keep this lock file in place while feeds runs.
 The runner cannot access it, even though read-only mounts permit file
 locking on the shared socket volume. If the supervisor dies before accepting
 the runner connection, the kernel releases the lock and the next evaluation

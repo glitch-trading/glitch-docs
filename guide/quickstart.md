@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Run a paper backtest in the dashboard or from a terminal.
+description: Create a strategy in the dashboard and run a paper replay from a terminal.
 order: 2
 ---
 
@@ -18,22 +18,16 @@ cd glitch
 
 Use the [Compose deployment](operations/compose-deploy.md#deploy-through-a-private-https-proxy)
 with an existing private HTTPS proxy and the **strategy-runner** service. The standalone feeds dashboard can display data.
-Completing a dashboard backtest requires the isolated runner.
 
 1. Open **Strategies**, enter a name under **New strategy**, choose the **Hourly
-   momentum** template, and click **Create and open editor**. Close the editor
-   window to return to the strategy.
-2. Open **Backtests**. Under **Hourly candle feed**, choose `hl-btc-1h`. The
-   list shows only hourly archives with coverage in the archive root, so the
-   feed is missing until its archive is in place.
-3. Keep the prefilled UTC range, enter a fee such as **4.5** basis points, and
-   keep **{}** in **Parameters (JSON)**. Record these inputs if you plan to do the tutorial.
-   The end of the range is exclusive. Click **Run backtest**.
-4. Wait for **done**. Read **Trades** for completed round trips, **Fills** for
-   simulated executions, and **Equity** and **Drawdown** for how the paper
-   account changed. The 48-hour default on a ready archive produces 49 equity
-   points, including starting equity. Funding comes from the archived
-   observations.
+   momentum** template, and click **Create strategy**. The builder opens on the
+   new strategy.
+2. Read the three-line source in **Code**, then go back to the strategy. The
+   [first strategy](strategies/first-strategy.md) page changes it and saves a second version.
+
+Backtests are marked **Coming soon** in this version of the dashboard. The
+**Backtests** tab and the **Backtest** button in the builder are disabled, so the
+dashboard cannot run a paper backtest yet. The terminal replay below runs one.
 
 ## Terminal
 
@@ -72,7 +66,7 @@ opens, so two fees of 0.024 account for the difference between 100 and 99.952.
 This terminal example uses its own in-memory inputs and creates no dashboard
 trial.
 
-Both runs are paper replays. They provide no evidence of real-world
+The replay is a paper replay. They provide no evidence of real-world
 profitability or live eligibility.
 
 [Change one strategy input next](strategies/first-strategy.md).

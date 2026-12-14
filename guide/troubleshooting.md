@@ -10,6 +10,8 @@ Open **Run log** on a failed trial before retrying. Keep the failed trial in the
 record. The checks below point to the repository's tests and deployment
 configuration.
 
+The first six rows, from archive coverage through the runner connection, apply once **Backtests** is enabled in the dashboard, or when you run the service outside the dashboard. **Backtests** is marked **Coming soon** and its **Backtest** button is disabled in this version.
+
 | Symptom | Cause and fix | Verification |
 | --- | --- | --- |
 | **No hourly archives with coverage** | The filter excludes the feed, or the archive lacks a published range with at least two consecutive hours. Clear the asset-class filter and wait for an hourly archive sync to publish coverage. | The [archive catalog implementation](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-feeds/src/backtests/archives.rs) omits feeds with empty coverage. |

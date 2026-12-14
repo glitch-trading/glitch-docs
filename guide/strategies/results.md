@@ -6,6 +6,8 @@ order: 60
 
 # Read and compare backtests
 
+Backtests are marked **Coming soon** in this version of the dashboard, so no new runs appear there. This page describes the result panels that recorded runs show.
+
 | Panel | How to read it |
 | --- | --- |
 | Summary | Net return and maximum drawdown are fractions. Trades counts completed round trips. Summary Sharpe is mean hourly simple return divided by sample standard deviation, without annualization. A zero deviation gives a dash. |
