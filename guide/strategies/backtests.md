@@ -6,6 +6,8 @@ order: 50
 
 # Configure a backtest
 
+The **Backtests** tab is marked **Coming soon** in this version of the dashboard, and the **Backtest** button in the builder is disabled. The fields below describe the inputs of the hourly paper replay. They cannot be submitted from the strategy page yet.
+
 | Field | What to enter |
 | --- | --- |
 | Version | Select a saved hash from **Versions** before opening **Backtests**. |
@@ -19,4 +21,4 @@ For a worked input, 00:00 through 06:00 UTC on a covered past date selects six c
 
 The dashboard starts with 10,000 cash, uses 25% exposure, a minimum notional of 10, five size decimals and zero modeled slippage. Funding uses the containing candle's open as a price proxy. Funding at an open settles before fills there. Enter the fee in basis points; the form has no default.
 
-Select **Run backtest** to record a trial. Failed and cancelled trials remain in the history and in the trial count. [Read the result](results.md) when processing ends.
+When the form is available, **Run backtest** records a trial. Failed and cancelled trials remain in the history and in the trial count. [Read the result](results.md) when processing ends.
