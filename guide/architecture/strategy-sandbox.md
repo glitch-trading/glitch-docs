@@ -12,7 +12,7 @@ paper replay    <- validated signals   <- worker output
 
 | Question | Boundary |
 | --- | --- |
-| What does Python receive? | Draft source, parameters, and either selected hourly rows or market events (candle, clock, order, trade or quote). Feeds accepts one signal of −1, 0, or 1 per candle. For an event replay it accepts one decision per event, with a separate marker for a skipped event. For 100 inputs, the full response must contain exactly 100 entries. Feeds also compares sampled prefixes and rejects disagreements. |
+| What does Python receive? | Draft source, parameters, and either selected hourly rows or market events (candle, clock, order, trade or quote). Feeds accepts one signal of −1, 0, or 1 per candle. For an event replay, the host-side sandbox library accepts one decision per event, with a separate marker for a skipped event. For 100 inputs, the full response must contain exactly 100 entries. Feeds, or the sandbox library for an event replay, also compares sampled prefixes and rejects disagreements. |
 | What is isolated? | The runner has no network and no archive, database, secret, or Docker socket mounts. Each evaluation gets a fresh runner lifetime. The worker starts with an empty environment under filesystem, syscall, and resource limits. |
 | What is trusted? | The feeds supervisor, runner image and supervisor, Docker daemon, Linux kernel, and host operator. Authored Python is treated as hostile. Rust owns the paper fills and accounting. |
 | What could an escape expose? | A worker that breaks its own restrictions could reach what the runner can access. An escape through the shared host kernel could reach other containers, feeds archives and databases, host files, credentials, or the Docker daemon. |
