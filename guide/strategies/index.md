@@ -58,15 +58,13 @@ The numbers, instruments and venues below are illustrative. This is a worked
 example of the planned model. The current Python runner and Blocks editor
 cannot submit this group.
 
-```text
+**Illustrative flow from signal to paper adapter**
+
+```flow
 Independent input feeds
-  ↓
 Strategy decision at signal close
-  ↓
 Group with four named legs
-  ↓
 Runner validation and sizing
-  ↓
 Per-venue paper adapters
 ```
 
@@ -118,15 +116,13 @@ is stale. These times and the limit are illustrative.
    zero working orders. If any leg remains open, record the exposure and
    reconcile again before placing another order.
 
-```text
+**Illustrative recovery for leg B**
+
+```flow
 B targets short 3
-  ↓
 Paper fill confirms short 2
-  ↓
-Cancel the unfilled contract
-  ↓
+Confirm cancellation of the unfilled contract
 Rebalance requests 1 more short contract
-  ↓
 Check the fill and reconcile inventory
 ```
 

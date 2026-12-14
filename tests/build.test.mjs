@@ -27,6 +27,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
     `[Source](${source})\n\n[Directory](https://github.com/glitch-trading/glitch-core/tree/main/crates)\n\n` +
     "[Repository](https://github.com/glitch-trading/glitch-web)\n\n" +
     "Bind 127.0.0.1:8080 or 0.0.0.0:8080, or 192.0.2.10.\n\n" +
+    "```flow\nRead <img src=x onerror=alert(1)>\n\nCheck the value\n```\n\n" +
     "```js # check\nassert.ok(mock)\n```\n")
   assert.equal(clean.status, 0, clean.stderr)
   const html = await readFile(fixture("dist/index.html"), "utf8")
@@ -38,6 +39,8 @@ test("guide build emits static pages and rejects invalid contributions", async t
   assert.match(html, /<script src="\/search\.js" defer>/)
   assert.match(html, /<script src="\/copy\.js" defer>/)
   assert.match(html, /<div data-copy-example><pre><code[^>]*>assert\.ok\(mock\)/)
+  assert.ok(html.includes('<ol class="guide-flow">\n<li>Read &lt;img src=x onerror=alert(1)&gt;</li>\n<li>Check the value</li>\n</ol>'))
+  assert.doesNotMatch(html, /<img/)
   assert.match(await readFile(fixture("dist/llms.txt"), "utf8"), /\[Guide\]\(\/index\.html\): A checked guide\./)
   assert.match(await readFile(fixture("dist/llms-full.txt"), "utf8"), /## Detail/)
   await readFile(fixture("dist/favicon.svg"))
@@ -101,6 +104,24 @@ test("compound positions guide preserves entry points and reconciles the illustr
   }, 0)
   assert.equal(gross, 500)
   assert.match(guide, /600 quote-unit gross allocation, the legs use 500 and leave 100 unassigned/)
+  const flows = Array.from(guide.matchAll(/<ol class="guide-flow">([\s\S]*?)<\/ol>/g), ([, flow]) =>
+    Array.from(flow.matchAll(/<li>([^<]+)<\/li>/g), ([, step]) => step))
+  assert.deepEqual(flows, [
+    [
+      "Independent input feeds",
+      "Strategy decision at signal close",
+      "Group with four named legs",
+      "Runner validation and sizing",
+      "Per-venue paper adapters",
+    ],
+    [
+      "B targets short 3",
+      "Paper fill confirms short 2",
+      "Confirm cancellation of the unfilled contract",
+      "Rebalance requests 1 more short contract",
+      "Check the fill and reconcile inventory",
+    ],
+  ])
 })
 
 test("portfolio recovery builds, runs the paper ledger and is indexed for search", async t => {

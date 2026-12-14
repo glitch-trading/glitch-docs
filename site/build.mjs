@@ -21,8 +21,13 @@ const run = promisify(execFile)
 
 const renderFence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+  const { content, info } = tokens[index]
+  if (info.trim() === "flow") {
+    const steps = content.trim().split("\n").filter(step => step.trim())
+    return `<ol class="guide-flow">\n${steps.map(step => `<li>${escape(step.trim())}</li>`).join("\n")}\n</ol>\n`
+  }
   const block = renderFence(tokens, index, options, env, renderer)
-  if (tokens[index].info.trim() !== "js # check") return block
+  if (info.trim() !== "js # check") return block
   return `<div data-copy-example>${block}</div>`
 }
 md.renderer.rules.table_open = () => '<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>'
