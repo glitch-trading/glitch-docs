@@ -20,3 +20,7 @@ Edits are a local draft until you save. **Discard draft** restores the current s
 Backtests are marked **Coming soon** in this version. The **Backtests** tab and the **Backtest** button in the builder are disabled, so saving a version starts no run and adds no trial.
 
 **Versions** on the strategy's **Code** tab shows shortened source hashes and marks the current version. The editor displays source only for the current version.
+
+## Version conflicts
+
+Save sends the hash of the source you opened. If another editor saved first, the server returns HTTP 409. Copy your draft before reloading and compare it with the latest source. The server also rejects edits from a client that cannot preserve both legs of a paired strategy. See [Position plans](../architecture/core-and-strategies.md#position-plans) for migration rules.
