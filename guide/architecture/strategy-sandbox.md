@@ -18,3 +18,6 @@ paper replay    <- validated signals   <- worker output
 | What could an escape expose? | A worker that breaks its own restrictions could reach what the runner can access. An escape through the shared host kernel could reach other containers, feeds archives and databases, host files, credentials, or the Docker daemon. |
 
 Prefix agreement covers the sampled cutoffs. The worker can still observe clocks and some metadata on the shared host. See the [sandbox design and threat model](sandbox-operations.md) and [deployment isolation](../operations/compose-deploy.md#isolation-and-rollback).
+
+See [strategy and runner authority](../strategies/index.md#strategy-and-runner-authority)
+for the current strategy output boundary and the planned group workflow.
