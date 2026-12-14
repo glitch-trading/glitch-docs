@@ -20,3 +20,12 @@ Edits are a local draft until you save. **Discard draft** restores the current s
 Backtests are marked **Coming soon** in this version. The **Backtests** tab and the **Backtest** button in the builder are disabled, so saving a version starts no run and adds no trial.
 
 **Versions** on the strategy's **Code** tab shows shortened source hashes and marks the current version. The editor displays source only for the current version.
+
+## Version conflicts
+
+[Web PR #22](https://github.com/glitch-trading/glitch-web/pull/22) proposes sending the opened source hash as `expected_version` on save. It keeps the local draft if a save fails. The response tells you which HTTP 409 occurred.
+
+- **Stale version.** Core returns `expected_version: strategy changed, reload before saving`. After Web #22, reload and open **View local draft** to compare the earlier draft with the latest source. Copy the edits you want into the current version. **Discard earlier draft** removes that local copy. Tabs editing the same version share a draft, so changes in one tab can overwrite another tab's draft.
+- **Missing position plan.** Core returns `position_plan: required when editing a planned revision`. Every revision with a saved plan requires a client that sends both the plan and the opened version. The dashboard editor sends only source and version. [Core PR #898](https://github.com/glitch-trading/glitch-core/pull/898) extends this restriction to migrated fixed-direction strategies, including single-leg plans, and paired directives. Reloading cannot resolve this error.
+
+See [position plans](../architecture/core-and-strategies.md#position-plans) for the proposed migration rules.
