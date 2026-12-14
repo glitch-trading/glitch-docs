@@ -36,7 +36,7 @@ when the paper engine records the executed quantity.
 | --- | --- | --- |
 | Scalar `target = 1` or `target = -1` | Keep the event strategy's long or short target. | Request a target for a named leg with an instrument and quantity unit. |
 | Scalar `target = 0` | Keep flat as the explicit exit on the current paper position. A skipped event leaves the last decision in place. | Use an explicit close action for the intended leg or group. |
-| Legacy order directives | Preserve the saved version for reference. Review its instrument, direction and sizing separately. Use the scalar API if a single signed paper target captures the logic. | See [position plans](../architecture/core-and-strategies.md#saved-strategies) for signed targets and required bindings. |
+| Legacy order directives | Preserve the saved version for reference. Review its instrument, direction and sizing separately. Use the scalar API if a single signed paper target captures the logic. | See [position plans](../architecture/core-and-strategies.md#proposed-legacy-migration) for signed targets and required bindings. |
 
 ### Strategy and runner authority
 
@@ -58,15 +58,13 @@ The numbers, instruments and venues below are illustrative. This is a worked
 example of the planned model. The current Python runner and Blocks editor
 cannot submit this group.
 
-```text
+**Illustrative flow from signal to paper adapter**
+
+```flow
 Independent input feeds
-  ↓
 Strategy decision at signal close
-  ↓
 Group with four named legs
-  ↓
 Runner validation and sizing
-  ↓
 Per-venue paper adapters
 ```
 
@@ -118,15 +116,13 @@ is stale. These times and the limit are illustrative.
    zero working orders. If any leg remains open, record the exposure and
    reconcile again before placing another order.
 
-```text
+**Illustrative recovery for leg B**
+
+```flow
 B targets short 3
-  ↓
 Paper fill confirms short 2
-  ↓
-Cancel the unfilled contract
-  ↓
+Confirm cancellation of the unfilled contract
 Rebalance requests 1 more short contract
-  ↓
 Check the fill and reconcile inventory
 ```
 
@@ -136,9 +132,63 @@ current strategy results concern paper simulation. Compound previews,
 rebalance, leg closes and group closes are planned. Archive backtesting is
 outside this walkthrough.
 
+#### Offline paper rehearsal
+
+Copy this JavaScript example into `compound-rehearsal.mjs` and run
+`node compound-rehearsal.mjs`. It replays fictional confirmations from the
+[four-leg example](#four-leg-example) with no feeds, accounts or orders.
+The clock uses seconds relative to the decision at 10:00:00 UTC. In the output,
+inventory is ordered A–D and a negative quantity is short.
+
+```js # check
+const targets = { A: 4, B: -3, C: 5, D: 100 }
+const observedAt = { A: -6, B: -6, C: -6, D: -12 }
+const maximumAge = 10
+const preview = observations => Object.keys(targets)
+  .filter(leg => observations[leg] > 0 || observations[leg] < -maximumAge)
+
+const inventory = { A: 0, B: 0, C: 0, D: 0 }
+const report = (stage, pendingB) => {
+  console.log([stage, ...Object.values(inventory), pendingB].join(","))
+}
+
+report(`blocked: ${preview(observedAt).join(",")}`, 0)
+const refreshed = { ...observedAt, D: -maximumAge }
+if (preview(refreshed).length) throw new Error("Preview blocked after refresh")
+report("preview ready", 0)
+
+Object.assign(inventory, { A: 4, B: -2, C: 5, D: 100 })
+report("partial fill confirmed", targets.B - inventory.B)
+report("cancellation confirmed", 0)
+
+const rebalanceB = targets.B - inventory.B
+report("rebalance working", rebalanceB)
+inventory.B += rebalanceB
+report("rebalance fill confirmed", 0)
+
+inventory.C = 0
+report("leg C close confirmed", 0)
+Object.assign(inventory, { A: 0, B: 0, D: 0 })
+report("group close confirmed", 0)
+```
+
+In this rehearsal only B has a working quantity at a checkpoint. The final
+row shows both inventory and working quantity at zero.
+
+| Checkpoint | A base units | B contracts | C base units | D shares | B working contracts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| blocked: D | 0 | 0 | 0 | 0 | 0 |
+| preview ready | 0 | 0 | 0 | 0 | 0 |
+| partial fill confirmed | 4 | -2 | 5 | 100 | -1 |
+| cancellation confirmed | 4 | -2 | 5 | 100 | 0 |
+| rebalance working | 4 | -2 | 5 | 100 | -1 |
+| rebalance fill confirmed | 4 | -3 | 5 | 100 | 0 |
+| leg C close confirmed | 4 | -3 | 0 | 100 | 0 |
+| group close confirmed | 0 | 0 | 0 | 0 | 0 |
+
 ### Implementation references
 
 The current [core event declarations](https://github.com/glitch-trading/glitch-core/blob/f63048a99e5c558431ba2e73e12ae229ba2c25a9/python/src/glitch/sandbox/_events.py),
 [example strategy](https://github.com/glitch-trading/glitch-strategy/blob/24c9f71280fe4b8939f25d4f41d9ce7faba82e77/strategies/momentum.py)
 and [Blocks cards](https://github.com/glitch-trading/glitch-web/blob/6df663293bac7929cd163dd6733c93c97797b261/src/lib/trading-card.ts)
-show the scalar workflow. The [V2 fixtures](../architecture/core-and-strategies.md#format-2) cover the four-leg plan. Compiler support remains pending. The worked example has no provider-specific verification.
+show the scalar workflow. The [V2 basket fixture](../architecture/core-and-strategies.md#format-2) uses spot and perpetual legs. The worked example uses outcome shares. The worked example has no provider-specific verification.

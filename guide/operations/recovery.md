@@ -72,7 +72,7 @@ Stop at the last confirmed checkpoint when evidence runs out. **Unknown** means 
 
 1. Read the last confirmed snapshot and note mode, revision, account alias, group and order IDs. Inspecting evidence is read-only. Closing the browser or stopping the worker does not close inventory or cancel orders.
 2. **Pause new risk** at the affected scope and verify the acknowledged pause in the journal. **Cancel outstanding** requests cancellation of a named remainder. Keep its reservation until terminal evidence arrives. Record each command request ID and wait for its outcome before issuing another command.
-3. **Reconcile** compares persisted order and fill evidence at the same scope. Refreshing a view is read-only. A reconcile command may advance the recovery record from confirmed evidence. Match order identities and deduplicate fills by durable identity. Recheck the revision and compute inventory from confirmed fills.
+3. **Reconcile** compares persisted order and fill evidence at the same scope. Refreshing a view is read-only. A reconcile command may advance the recovery record from confirmed evidence. Match order identities and deduplicate identical fills by durable identity. If a replay through the last confirmed checkpoint omits a confirmed fill or reports conflicting quantities for a fill ID, stop at the last coherent checkpoint, keep outstanding reservations and escalate for manual review. Resume after an authorized reviewer can account for every confirmed fill and resolve any conflicting reports at the same scope. Recheck the revision and compute inventory from confirmed fills.
 4. **Reduce** requests a bounded decrease in confirmed inventory. Verify side, quantity and pending exposure first. The maximum is the amount that reduces the position without crossing zero under any remaining possible fill. If that cannot be established, wait. **Flatten** requests closure of the named scope and may leave residual inventory. Require the projected residual and explicit confirmation before either action. An acknowledgement means the request was received. Verify fills and settlement before recording closure.
 
 | Evidence gap | Stop and resume condition |
@@ -87,33 +87,57 @@ Stop at the last confirmed checkpoint when evidence runs out. **Unknown** means 
 
 Use a mock paper account `paper-a`, group `group-01` and spot order `order-01` for 5 units at 100 USD each. Opening cash is 1,000 USD, inventory is zero and the order reserves 500 USD. Fees, funding and FX changes are zero. Cash settlement is immediate in this fixture.
 
-Read the timeline in UTC order. Track cash, reserved cash and inventory after each row. Submit no requests outside the fixture.
+Start at 08:59 UTC and compute each row before checking the totals. A confirmed buy reduces cash by the fill value and releases the same amount from the order reservation. A confirmed cancellation releases the unfilled reservation. Available cash is cash minus the reservation.
 
-| UTC | Event and decision | Cash (USD) | Reserved (USD) | Units |
-| --- | --- | ---: | ---: | ---: |
-| 09:00 | Confirm `fill-01` for 2 units. Connection drops with 3 units unresolved. Pause new risk. | 800 | 300 | 2 |
-| 09:01 | Reject mock reduction `request-01` during the evidence gap. Keep the reservation. | 800 | 300 | 2 |
-| 09:02 | Reconcile late `fill-02` for 1 unit and ignore its duplicate notification. | 700 | 200 | 3 |
-| 09:03 | Restart and replay unique fills. The 2-unit remainder is still pending. | 700 | 200 | 3 |
-| 09:04 | Confirm cancellation of the 2-unit remainder and release the reservation. | 700 | 0 | 3 |
-| 09:05 | Mock reduction `request-02` confirms and settles 3 units at 100 USD each. | 1,000 | 0 | 0 |
+| UTC | Event and decision | Cash (USD) | Reserved (USD) | Available (USD) | Units |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 08:59 | Record the opening checkpoint with the 5-unit order outstanding. | 1,000 | 500 | 500 | 0 |
+| 09:00 | Confirm `fill-01` for 2 units. Connection drops with 3 units unresolved. Pause new risk. | 800 | 300 | 500 | 2 |
+| 09:01 | Local preflight rejects mock reduction `request-01` because the provider is unavailable. The entry remainder is still unknown. | 800 | 300 | 500 | 2 |
+| 09:02 | Confirm late `fill-02` for 1 unit and ignore its duplicate notification. | 700 | 200 | 500 | 3 |
+| 09:03 | Restart and replay unique fills. Stop with the 2-unit remainder pending until terminal evidence arrives. | 700 | 200 | 500 | 3 |
+| 09:04 | Confirm cancellation of the 2-unit remainder and release the reservation. | 700 | 0 | 700 | 3 |
+| 09:05 | Mock reduction `request-02` confirms and settles 3 units at 100 USD each. | 1,000 | 0 | 1,000 | 0 |
 
-The guide build checks the fixture below. To run it independently, copy it into `paper-recovery.mjs` and run `node paper-recovery.mjs`. Available cash at the final checkpoint is 1,000 USD. Verify the rejected request leaves inventory and reservations unchanged.
+Use **Copy example** to save the fixture as `paper-recovery.mjs`, then run `node paper-recovery.mjs`. It prints one line per checkpoint with the UTC time, cash, reserved cash, available cash and inventory in table order. Stop the rehearsal if any checkpoint differs. Share the first mismatched row and its preceding event.
+
+After the restart, the fixture rejects a replay that omits `fill-02`, reports it as 2 units instead of 1, or reports both quantities for the same ID. Each rejection leaves the order remainder unresolved and the last coherent checkpoint at 700 USD cash, 200 USD reserved, 500 USD available and 3 units. In an incident, share the replay and the last coherent checkpoint with an authorized reviewer before accepting a new checkpoint.
 
 ```js # check
 import { strict as check } from "node:assert"
 
 const price = 100
-const fills = new Map([["fill-01", 2]])
+const orderUnits = 5
+let fills = new Map()
 const entryUnits = () => [...fills.values()].reduce((sum, units) => sum + units, 0)
-let pending = 3
+let pending = orderUnits
 let reduced = 0
 
-const ledger = () => [
-  1000 - (entryUnits() - reduced) * price,
-  pending * price,
-  entryUnits() - reduced,
-]
+function reconcile(notifications) {
+  const confirmed = new Map()
+  for (const [id, units] of notifications) {
+    if (confirmed.has(id) && confirmed.get(id) !== units) return `conflicting fill ${id}`
+    confirmed.set(id, units)
+  }
+  for (const [id, units] of fills) {
+    if (!confirmed.has(id)) return `missing confirmed fill ${id}`
+    if (confirmed.get(id) !== units) return `conflicting fill ${id}`
+  }
+  fills = confirmed
+  pending = orderUnits - entryUnits()
+  return "confirmed"
+}
+
+function ledger() {
+  const units = entryUnits() - reduced
+  const cash = 1000 - units * price
+  const reserved = pending * price
+  return [cash, reserved, cash - reserved, units]
+}
+
+function checkpoint(time) {
+  console.log([time, ...ledger()].join(","))
+}
 
 function reduce(units, evidence) {
   if (!evidence.authorized) return "permission denied"
@@ -135,26 +159,34 @@ const complete = {
   settled: true,
 }
 
-check.deepEqual(ledger(), [800, 300, 2])
+checkpoint("08:59")
+const initial = [["fill-01", 2]]
+check.equal(reconcile(initial), "confirmed")
+checkpoint("09:00")
+const beforeDisconnect = ledger()
 check.equal(reduce(2, { ...complete, providerAvailable: false }), "provider unavailable")
-check.deepEqual(ledger(), [800, 300, 2])
+check.deepEqual(ledger(), beforeDisconnect)
+checkpoint("09:01")
 
-const notifications = [["fill-01", 2], ["fill-02", 1], ["fill-02", 1]]
-for (const [id, units] of notifications) {
-  if (fills.has(id)) continue
-  fills.set(id, units)
-  pending -= units
-}
-check.deepEqual(ledger(), [700, 200, 3])
+const notifications = [...initial, ["fill-02", 1], ["fill-02", 1]]
+check.equal(reconcile(notifications), "confirmed")
+checkpoint("09:02")
 
-fills.clear()
-for (const [id, units] of notifications) fills.set(id, units)
-pending = 5 - entryUnits()
-check.deepEqual(ledger(), [700, 200, 3])
+check.equal(reconcile(notifications), "confirmed")
+const beforeCancellation = ledger()
+check.equal(reconcile([...notifications, ["fill-02", 2]]), "conflicting fill fill-02")
+check.deepEqual(ledger(), beforeCancellation)
+check.equal(reconcile(initial), "missing confirmed fill fill-02")
+check.deepEqual(ledger(), beforeCancellation)
+check.equal(reconcile([...initial, ["fill-02", 2]]), "conflicting fill fill-02")
+check.deepEqual(ledger(), beforeCancellation)
 check.equal(reduce(3, complete), "order unresolved")
+check.deepEqual(ledger(), beforeCancellation)
+checkpoint("09:03")
 
 pending = 0
-check.deepEqual(ledger(), [700, 0, 3])
+checkpoint("09:04")
+const beforeReduction = ledger()
 for (const [flag, reason] of [
   ["authorized", "permission denied"],
   ["journalComplete", "journal gap"],
@@ -162,12 +194,13 @@ for (const [flag, reason] of [
   ["settled", "unresolved settlement"],
 ]) {
   check.equal(reduce(3, { ...complete, [flag]: false }), reason)
-  check.deepEqual(ledger(), [700, 0, 3])
+  check.deepEqual(ledger(), beforeReduction)
 }
 check.equal(reduce(4, complete), "outside reduction bound")
-check.deepEqual(ledger(), [700, 0, 3])
+check.deepEqual(ledger(), beforeReduction)
 check.equal(reduce(3, complete), "confirmed")
-check.deepEqual(ledger(), [1000, 0, 0])
+check.deepEqual(ledger(), [1000, 0, 1000, 0])
+checkpoint("09:05")
 ```
 
 ### Share evidence safely

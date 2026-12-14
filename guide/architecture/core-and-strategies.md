@@ -63,7 +63,9 @@ resolved by client ID without resubmitting.
 
 ## Position plans
 
-A strategy version pins the original source bytes by SHA-256. A separate digest identifies its executable plan. Each opening has a fresh instance number. Reusing a group name preserves the definition and starts a separate history.
+Core stores V2 plans with saved source revisions. A plan describes intent. The dashboard's scalar strategy flow still uses a signed target. Saving a plan does not start a compound session.
+
+[Core PR #898](https://github.com/glitch-trading/glitch-core/pull/898) proposes the legacy directive migration and compound journal described below. [Web PR #22](https://github.com/glitch-trading/glitch-web/pull/22) proposes version checks in the editor. Both are drafts. The journal examples exercise the storage API in tests. The runner does not call it.
 
 ### Format 2
 
@@ -71,7 +73,7 @@ The Core fixture at `crates/glitch-engine/fixtures/position-plan-v2/corpus.json`
 
 Encode UTF-8 JSON using RFC 8785 canonicalization. Preserve array order. Sort a copy for display. Omit display names before hashing. Reject duplicate object members, unknown fields and versions other than 2. Use positive decimal strings for multipliers and normalize redundant zeros. Use integer basis points for allocations. A plan allows 65,536 bytes, up to 32 subscriptions, 8 groups and 8 legs per group.
 
-A subscription names an instrument and event stream. Each group references a subscription as its trigger. The [four-leg example](../strategies/index.md#four-leg-example) observes Coinbase BTC/USD and trades four other instruments. Each instrument includes venue, network, native ID, quote unit, settlement unit, multiplier and product. Futures require expiry in Unix milliseconds. Binary outcomes require a condition ID and outcome token. A catalog must verify their relationship before execution.
+A subscription names an instrument and event stream. Each group references a subscription as its trigger. The synthetic `basket` fixture observes BTC/USD on `venue_c`. It opens a BTC perpetual short and an ETH perpetual long, then buys SOL and ETH spot. The [worked example](../strategies/index.md#four-leg-example) uses different instruments. Each instrument includes venue, network, native ID, quote unit, settlement unit, multiplier and product. Futures require expiry in Unix milliseconds. Binary outcomes require a condition ID and outcome token. A catalog must verify their relationship before execution.
 
 The group reports absolute entry notional in its valuation currency. Allocations can total up to 10,000 bps. Unallocated cash remains idle. Spot and outcome legs buy inventory. Perpetuals and futures can open long or short.
 
@@ -87,7 +89,13 @@ Targets are paper instructions. They do not reserve capital or send orders.
 
 ### Saved strategies
 
-The list and detail APIs return `position` with format version, readiness, warnings when applicable, leg summaries and a derived digest. Detail includes plans and executable hashes keyed by nonzero signed target when fully bound. Follow has separate short and long plans. Readiness describes the order declaration only. A source-only script stays editable and needs an explicit market binding.
+List and detail responses expose `plan_metadata` with `format_version`, `readiness`, `warnings` and `legs`. Source-only revisions report `requires_binding`. A verified V2 revision reports `requires_compound_runner`. Detail includes the saved `position_plan` or null. The `sha256` in V2 metadata covers canonical JSON including display names. The executable hash omits display names. The strategy version hashes the original source bytes.
+
+### Proposed legacy migration
+
+Core #898 writes fixed-direction declarations to the existing `strategy_position_plans` table. It preserves source bytes, existing plans and pinned runs. A mismatched source digest skips migration and marks that list entry invalid. A malformed legacy runner profile raises a review warning. No settings change and no session starts.
+
+Only Hyperliquid BTC, ETH and SOL perpetuals on mainnet or testnet qualify. A Polymarket pair requires mainnet and a fixed direction. Follow can switch direction, so it keeps its signed targets and requires explicit binding. A pair also requires binding until the exact outcome token is known.
 
 The migration fixtures live in `crates/glitch-feeds/src/strategies/legacy.json`. Read target rows in signal order −1, 0, +1.
 
@@ -98,13 +106,15 @@ The migration fixtures live in `crates/glitch-feeds/src/strategies/legacy.json`.
 
 Fixed long opens on +1. Fixed short also opens on +1. Both flatten on 0 and −1. A placeholder, ambiguous directive or invalid split blocks readiness. A saved runner with a legacy coin or exchange requires review. Migration leaves capital, limits and run references in place and starts no session.
 
-Send `source` and the current source hash as `expected_version` to `PUT /api/strategies/{id}`. Older clients can still save single-leg source without a version check. A client that understands a paired plan must also send `format_version` equal to 2. A stale version returns HTTP 409 without inserting a source or revision. The existing source and version tables remain readable after rollback. Keep the additive metadata tables and reopen with the original binding. Never start a runner as part of rollback.
+Use `expected_version` for optimistic concurrency. Editing a revision with a saved plan requires both `expected_version` and `position_plan`. Core #898 extends this protection to paired directives, including placeholders. It rejects unversioned archive requests for pairs and multi-leg plans. Read the [editor conflict guide](../strategies/editor.md#version-conflicts) before retrying an edit.
 
-### Journal identity and recovery
+### Proposed journal identity and recovery
 
-Use one journal per venue, network and account alias. Use the same run, strategy version, group key and instance across participating journals. The caller assigns a fresh instance on reentry and a monotonic decision number per instance. Each leg has its own attempt number. A replacement, cancellation or compensation references the original client ID. The full stored tuple is the retry fingerprint, including price and quantity text, side, units, decision time and causal reference. Reusing a client ID with a changed size fails before reservation.
+Use one journal per venue, network and account alias. A run, strategy version, group key and instance number pin one executable plan hash. A different hash for that instance fails. Reopening a named group uses a fresh instance and may pin a different hash. Within an instance, decisions identify each leg and its attempt number.
 
-The journal stores schema 1 attempts and appends events with a local sequence. Source, receipt and effective times are Unix milliseconds. A venue execution ID and revision identify one fill per binding. Duplicate delivery keeps the first receipt. A correction increments the revision and replaces the previous economic contribution. Cash and quantity are unsigned amounts with a separate side. Fees remain grouped by unit.
+The journal compares the full intent on retry, including canonical decimal price and quantity, side, units, decision time and causal reference. Changing a field under the same client ID fails before the attempt is written. Legacy and compound attempts share client IDs. An unresolved order blocks new attempts, including linked replacements, cancellations and compensation. A causal link requires a terminal parent on the same leg.
+
+The journal stores schema 1 attempts and appends events in arrival order. The caller supplies a separate sequence starting at 1 for each order. Source, receipt and effective times are Unix milliseconds. A venue execution ID and revision identify one fill per binding. Duplicate delivery keeps the first receipt. A correction increments the revision and replaces the previous economic contribution. Cash and quantity are unsigned amounts with a separate side. Fees remain grouped by unit.
 
 | Trace | Result |
 | --- | --- |
@@ -112,6 +122,8 @@ The journal stores schema 1 attempts and appends events with a local sequence. S
 | Pending → rejected | Terminal. Use a new attempt for another order. |
 | Pending → unknown → restart → accepted → canceled | The late acknowledgement belongs to the original client ID. A late partial or full fill can still arrive after cancellation. |
 | Instance 2 opens before a late fill for instance 1 | Only instance 1 changes. A duplicate of the same trade leaves quantity and cash unchanged. |
-| Event 2 arrives without event 1 | Status stays unknown. Recovery requires reconciliation. |
+| Event 2 arrives without event 1 | Status remains unknown until the missing evidence arrives and passes replay. |
 
 Pending and unknown orders can receive direct venue evidence. Accepted and partial orders can become unknown or canceled. A filled order accepts only a correction. These records grant no submission permission.
+
+Check status before using totals. An unknown order can already include observed fills. Those totals are incomplete. Supply missing events through `observe` with their original sequence numbers. The journal checks transitions and fill sizes as the gap closes. Legacy `recover` refuses unresolved compound orders. Automated venue reconciliation remains separate.

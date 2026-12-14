@@ -23,4 +23,9 @@ Backtests are marked **Coming soon** in this version. The **Backtests** tab and 
 
 ## Version conflicts
 
-Save sends the hash of the source you opened. If another editor saved first, the server returns HTTP 409. Copy your draft before reloading and compare it with the latest source. The server also rejects edits from a client that cannot preserve both legs of a paired strategy. See [Position plans](../architecture/core-and-strategies.md#position-plans) for migration rules.
+[Web PR #22](https://github.com/glitch-trading/glitch-web/pull/22) proposes sending the opened source hash as `expected_version` on save. It keeps the local draft if a save fails. The response tells you which HTTP 409 occurred.
+
+- **Stale version.** If another editor saved first, reload and compare the latest source with **View local draft**. The earlier draft opens read-only. Copy the edits you want into the current version.
+- **Missing position plan.** The source editor cannot supply `position_plan`. Use a client that can preserve the plan and send the opened version. Reloading alone cannot resolve this error. [Core PR #898](https://github.com/glitch-trading/glitch-core/pull/898) proposes the same check for paired directives.
+
+See [position plans](../architecture/core-and-strategies.md#position-plans) for the proposed migration rules.
