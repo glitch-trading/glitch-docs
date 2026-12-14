@@ -70,3 +70,6 @@ The replay is a paper replay. They provide no evidence of real-world
 profitability or live eligibility.
 
 [Change one strategy input next](strategies/first-strategy.md).
+
+See [compound positions and order legs](strategies/index.md#compound-positions-and-order-legs) for the current
+strategy and runner roles and the planned paper workflow.

@@ -62,3 +62,6 @@ Finish wiring the trading rules and correct any invalid statements before saving
 The editor recognizes trading rules and statements in the generated event handler. For custom Python outside that structure, Blocks displays the general programming diagram. Fix syntax errors in Python to restore the diagram.
 
 Block positions are not saved. Reopening a strategy, or editing the Python, lays the blocks out again.
+
+See [compound positions and order legs](index.md#what-you-can-run-today)
+for the current authoring workflow and planned group controls.

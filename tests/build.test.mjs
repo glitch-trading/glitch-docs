@@ -62,3 +62,41 @@ test("guide build emits static pages and rejects invalid contributions", async t
   assert.equal(helper.status, 1)
   assert.match(helper.stderr, /use lowercase Markdown paths|expected a regular Markdown page/)
 })
+
+test("compound positions guide preserves entry points and reconciles the illustrative legs", async t => {
+  const root = await mkdtemp(join(tmpdir(), "glitch-compound-guide-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const directory of ["guide", "site", ".github"]) {
+    await cp(new URL(`../${directory}/`, import.meta.url), join(root, directory), { recursive: true })
+  }
+  await symlink(fileURLToPath(new URL("../node_modules", import.meta.url)), join(root, "node_modules"))
+  const result = spawnSync(process.execPath, [join(root, "site/build.mjs")], { encoding: "utf8", timeout: 10_000 })
+  assert.equal(result.status, 0, result.stderr)
+
+  const page = path => readFile(join(root, "dist", path), "utf8")
+  const url = "/strategies/index.html"
+  const guide = await page(url.slice(1))
+  for (const [source, fragment] of [
+    ["quickstart.html", "compound-positions-and-order-legs"],
+    ["strategies/blocks.html", "what-you-can-run-today"],
+    ["strategies/python-api.html", "migration"],
+    ["architecture/strategy-sandbox.html", "strategy-and-runner-authority"],
+  ]) {
+    assert.ok((await page(source)).includes(`href="${url}#${fragment}"`))
+    assert.ok(guide.includes(`id="${fragment}"`))
+  }
+  const record = JSON.parse(await page("search.json")).find(item => item.url === url)
+  assert.ok(record)
+  for (const query of ["compound positions", "rebalance", "leg", "venue capability"]) {
+    assert.ok(`${record.title} ${record.description} ${record.body}`.toLowerCase().includes(query))
+  }
+
+  const legs = Array.from(guide.matchAll(/<td>([A-D])<\/td>\s*<td>Venue [A-C]<\/td>\s*<td>[^<]+<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td>(?:Buy|Short) (\d+) [^<]+<\/td>\s*<td[^>]*>(\d+)<\/td>/g))
+  assert.deepEqual(legs.map(([, leg]) => leg), ["A", "B", "C", "D"])
+  const gross = legs.reduce((total, [, , price, quantity, value]) => {
+    assert.equal(Number(price) * Number(quantity), Number(value))
+    return total + Number(value)
+  }, 0)
+  assert.equal(gross, 500)
+  assert.match(guide, /600 quote-unit gross allocation, the legs use 500 and leave 100 unassigned/)
+})

@@ -114,3 +114,6 @@ Use plain classes and functions, loops, conditionals, comprehensions and `try`. 
 Use only the supplied inputs, explicit parameters and stable iteration order. Avoid clocks, randomness, environment-dependent values and hash-dependent ordering. Each evaluation gets a fresh worker.
 
 Both event replay and the hourly backtest rerun the strategy on [prefixes](sandbox.md) of their input and compare decisions. This catches differences only at the sampled cutoffs.
+
+See [compound positions and order legs](index.md#migration) for scalar
+targets, legacy directives and the planned group API.
