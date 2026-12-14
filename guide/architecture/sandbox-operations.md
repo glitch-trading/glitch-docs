@@ -5,9 +5,12 @@ order: 236
 ---
 
 The [feeds Compose deployment](../operations/compose-deploy.md) starts a separate strategy
-runner. A draft defines one Python class with a no-argument constructor and
-`signal(batch, params)`. It returns one signed `array('b')` value per candle
-using −1, 0, or 1. Prices and funding use `Decimal`.
+runner. A draft is a script, not a class. It starts with one `trigger(kind, setting)`
+line, optionally followed by `risk(...)` limits, and assigns `target` to −1, 0 or 1 each
+time the trigger matches. The [Python strategy API](../strategies/python-api.md) lists
+the inputs and limits. The runner returns one decision per input. Classes and functions
+can hold helper code. A draft with no leading trigger, such as the earlier class with
+`signal(batch, params)` returning an `array('b')`, is rejected. Prices and funding use `Decimal`.
 
 ## Job lifecycle
 
@@ -19,7 +22,8 @@ volume read-only and has no Docker API, archive, ledger, job database or
 secret mounts. The project supports one feeds instance and one runner.
 
 Docker starts the runner with networking disabled. Each lifetime accepts one
-evaluation, whether it is the full window or a prefix, and then exits. Docker
+evaluation, whether it is an event replay, the full window of an hourly backtest or one of
+its prefixes, and then exits. Docker
 restarts it with fresh process and network namespaces and fresh container
 mounts. No evaluation shares a procfs mount with its predecessor. The trusted
 runner waits until it has been up for at least 10.1 seconds to avoid Docker's
@@ -52,14 +56,18 @@ file size and descriptors. Before accepting a job, the supervisor checks
 the actual cgroup v2 memory, swap, CPU and PID limits, verifies loopback is
 the only interface, and rejects a writable message-queue mount.
 
-Inputs are limited to 4 MiB, 10,000 hourly candles and 65,536 source characters.
-Feeds accepts only exact-length signal vectors. It checks prefixes at
-roughly 25%, 50%, 75% and one bar before the end, deduplicating short histories
-and excluding funding from each prefix's next open onward. It reports the first
-mismatch and aborts. Agreement applies only to sampled cutoffs. The trusted
+Inputs are limited to 4 MiB and 65,536 source characters. An hourly backtest takes
+2 to 10,000 hourly candles and up to 10,000 funding events. An event replay takes
+1 to 10,000 events of any trigger kind and no funding, and it returns decisions
+without fills or metrics. Only an hourly backtest runs the prefix check. Feeds accepts only
+exact-length signal vectors, then checks prefixes at roughly 25%, 50%, 75% and one
+bar before the end, deduplicating short histories and excluding funding from each
+prefix's next open onward. It reports the first mismatch and aborts. Agreement
+applies only to sampled cutoffs. An event replay has no prefix check. It stays
+causal because `history` holds only events up to the current one. The trusted
 feeds supervisor compares the vectors and computes native paper fills and
-metrics from the validated signals, caps its report, and leaves results in the existing journal with
-`live_eligible: false`.
+metrics from the validated signals, caps its report, and leaves results in the
+existing journal with `live_eligible: false`.
 
 ## Threat model and operations
 
