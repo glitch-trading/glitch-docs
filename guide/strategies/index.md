@@ -1,6 +1,6 @@
 ---
 title: Strategies
-description: Write an hourly Python strategy and inspect its paper backtests.
+description: Write an event-driven Python strategy and read its paper results. Backtests are coming soon.
 order: 10
 ---
 

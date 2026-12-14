@@ -13,11 +13,11 @@ order: 30
 | Memory | 128 MiB worker virtual address space and 128 MiB runner cgroup, with no swap |
 | Input | 4 MiB serialized, 1–10,000 input events or 2–10,000 hourly candles with up to 10,000 funding events and 65,536 source characters |
 | Worker output | One protocol byte plus one byte per input. Event replay reserves 2 for skipped inputs. Extra standard output can invalidate the result. |
-| Supervisor | 130 seconds for archive reads, full-window and prefix evaluations, and paper replay |
+| Supervisor | 130 seconds for archive reads, evaluations, and paper replay. An event replay runs up to 5 evaluations, the full input and 4 prefixes. |
 | Stored replay result | 512 KiB before the enclosing report |
 
 The worker runs without network access or writable storage. Treat errors as failed trials. Use the dashboard run error and log for diagnostics. See the [sandbox design](../architecture/sandbox-operations.md) for deployment details.
 
-An event replay runs no prefix check. It cannot see ahead because `history` holds only the events up to the current one. For hourly backtests, the supervisor compares the full result with fresh evaluations on prefixes. For `n` candles it uses the distinct lengths `max(1, n // 4)`, `n // 2`, `3 * n // 4`, and `n - 1`. Each prefix drops funding at or after the last included candle's end. It stops at the first differing signal.
+Both event replay and hourly backtests check prefixes. The supervisor compares the full result with fresh evaluations on prefixes. For `n` inputs, events in a replay or candles in a backtest, it uses the distinct lengths `max(1, n // 4)`, `n // 2`, `3 * n // 4`, and `n - 1`. Each prefix is its own runner lifetime, so one run takes up to 5 evaluations. A backtest prefix drops funding at or after the last included candle's end. It stops at the first differing decision.
 
-**Lookahead check failed at bar 3 on replay of 6 bars** means the fourth signal differed on a replay using the first six candles. Inspect the inputs used to calculate the fourth signal. A full-window average, the final candle, or funding from after the decision can change an earlier signal. A mismatch can also come from nondeterminism. Agreement covers only the cutoffs sampled, and only hourly backtests run the check.
+**Lookahead check failed at bar 3 on replay of 6 bars** means the fourth signal differed on a replay using the first six candles. An event replay reports the same message and counts events. Inspect the inputs used to calculate the fourth signal. A full-window average, the final candle, or funding from after the decision can change an earlier signal. A mismatch can also come from nondeterminism. Agreement covers only the cutoffs sampled.

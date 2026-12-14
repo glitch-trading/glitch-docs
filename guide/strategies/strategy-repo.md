@@ -28,7 +28,7 @@ Rules the sandbox enforces or checks:
 
 - Write a script using the preloaded `batch` and `params`. Helper functions and classes are optional.
 - Start with one trigger. Set `target` to `1` for long, `0` for flat or `-1` for short.
-- Signal `i` may use `candles[0..=i]` only. It takes effect at the next open. An hourly backtest reruns the strategy on shorter prefixes and fails the trial if an earlier signal changes. Event replay has no such check, and `history` holds only the events up to the current one.
+- Signal `i` may use `candles[0..=i]` only. It takes effect at the next open. Event replay and hourly backtest both rerun the strategy on shorter prefixes and fail the trial if an earlier signal changes. `history` holds only the events up to the current one.
 - Prices are `Decimal`. Compare them as `Decimal`, never as `float`.
 - `params` is a JSON object or `None`. Reject unknown keys rather than ignore them.
 - Budget: 2 CPU seconds, 128 MiB, at most 10,000 candles or events, 8 KiB of source for the uploader.

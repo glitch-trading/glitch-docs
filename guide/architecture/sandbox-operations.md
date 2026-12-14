@@ -22,8 +22,8 @@ volume read-only and has no Docker API, archive, ledger, job database or
 secret mounts. The project supports one feeds instance and one runner.
 
 Docker starts the runner with networking disabled. Each lifetime accepts one
-evaluation, whether it is an event replay, the full window of an hourly backtest or one of
-its prefixes, and then exits. Docker
+evaluation, either an event replay or an hourly backtest, run on the full input or on one
+of its prefixes, and then exits. Docker
 restarts it with fresh process and network namespaces and fresh container
 mounts. No evaluation shares a procfs mount with its predecessor. The trusted
 runner waits until it has been up for at least 10.1 seconds to avoid Docker's
@@ -59,12 +59,13 @@ the only interface, and rejects a writable message-queue mount.
 Inputs are limited to 4 MiB and 65,536 source characters. An hourly backtest takes
 2 to 10,000 hourly candles and up to 10,000 funding events. An event replay takes
 1 to 10,000 events of any trigger kind and no funding, and it returns decisions
-without fills or metrics. Only an hourly backtest runs the prefix check. Feeds accepts only
-exact-length signal vectors, then checks prefixes at roughly 25%, 50%, 75% and one
-bar before the end, deduplicating short histories and excluding funding from each
-prefix's next open onward. It reports the first mismatch and aborts. Agreement
-applies only to sampled cutoffs. An event replay has no prefix check. It stays
-causal because `history` holds only events up to the current one. The trusted
+without fills or metrics. Feeds accepts only exact-length decision vectors, then
+replays the draft on prefixes at roughly 25%, 50%, 75% and one input before the end,
+deduplicating short inputs. Event replay and hourly backtest run the same check, counting
+events or candles. A backtest prefix also excludes funding from its last candle's end
+onward. Each prefix is its own runner lifetime, so one run takes up to five
+evaluations. Feeds reports the first mismatch and aborts. Agreement applies only to
+sampled cutoffs. The trusted
 feeds supervisor compares the vectors and computes native paper fills and
 metrics from the validated signals, caps its report, and leaves results in the
 existing journal with `live_eligible: false`.
