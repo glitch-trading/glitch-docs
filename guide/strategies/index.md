@@ -132,6 +132,60 @@ current strategy results concern paper simulation. Compound previews,
 rebalance, leg closes and group closes are planned. Archive backtesting is
 outside this walkthrough.
 
+#### Offline paper rehearsal
+
+Copy this JavaScript example into `compound-rehearsal.mjs` and run
+`node compound-rehearsal.mjs`. It replays fictional confirmations from the
+[four-leg example](#four-leg-example) with no feeds, accounts or orders.
+The clock uses seconds relative to the decision at 10:00:00 UTC. In the output,
+inventory is ordered A–D and a negative quantity is short.
+
+```js # check
+const targets = { A: 4, B: -3, C: 5, D: 100 }
+const observedAt = { A: -6, B: -6, C: -6, D: -12 }
+const maximumAge = 10
+const preview = observations => Object.keys(targets)
+  .filter(leg => observations[leg] > 0 || observations[leg] < -maximumAge)
+
+const inventory = { A: 0, B: 0, C: 0, D: 0 }
+const report = (stage, pendingB) => {
+  console.log([stage, ...Object.values(inventory), pendingB].join(","))
+}
+
+report(`blocked: ${preview(observedAt).join(",")}`, 0)
+const refreshed = { ...observedAt, D: -maximumAge }
+if (preview(refreshed).length) throw new Error("Preview blocked after refresh")
+report("preview ready", 0)
+
+Object.assign(inventory, { A: 4, B: -2, C: 5, D: 100 })
+report("partial fill confirmed", targets.B - inventory.B)
+report("cancellation confirmed", 0)
+
+const rebalanceB = targets.B - inventory.B
+report("rebalance working", rebalanceB)
+inventory.B += rebalanceB
+report("rebalance fill confirmed", 0)
+
+inventory.C = 0
+report("leg C close confirmed", 0)
+Object.assign(inventory, { A: 0, B: 0, D: 0 })
+report("group close confirmed", 0)
+```
+
+In this rehearsal only B has a working quantity at a checkpoint. The final
+row shows both inventory and working quantity at zero.
+
+| Checkpoint | A base units | B contracts | C base units | D shares | B working contracts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| blocked: D | 0 | 0 | 0 | 0 | 0 |
+| preview ready | 0 | 0 | 0 | 0 | 0 |
+| partial fill confirmed | 4 | -2 | 5 | 100 | -1 |
+| cancellation confirmed | 4 | -2 | 5 | 100 | 0 |
+| rebalance working | 4 | -2 | 5 | 100 | -1 |
+| rebalance fill confirmed | 4 | -3 | 5 | 100 | 0 |
+| leg C close confirmed | 4 | -3 | 0 | 100 | 0 |
+| group close confirmed | 0 | 0 | 0 | 0 | 0 |
+
 ### Implementation references
 
 The current [core event declarations](https://github.com/glitch-trading/glitch-core/blob/f63048a99e5c558431ba2e73e12ae229ba2c25a9/python/src/glitch/sandbox/_events.py),

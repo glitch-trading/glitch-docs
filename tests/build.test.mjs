@@ -7,6 +7,20 @@ import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import MarkdownIt from "markdown-it"
 
+function rehearse(html) {
+  const example = html.match(/<div data-copy-example><pre><code[^>]*>([\s\S]*?)<\/code>/)
+  assert.ok(example)
+  const script = new MarkdownIt().utils.unescapeAll(example[1])
+  const rehearsal = spawnSync(process.execPath, ["--permission", "--input-type=module", "--eval", script], {
+    env: {},
+    encoding: "utf8",
+    timeout: 5000,
+  })
+  assert.ifError(rehearsal.error)
+  assert.equal(rehearsal.status, 0, rehearsal.stderr)
+  return rehearsal.stdout.trim().split("\n")
+}
+
 test("guide build emits static pages and rejects invalid contributions", async t => {
   const root = await mkdtemp(join(tmpdir(), "glitch-guide-"))
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -97,9 +111,9 @@ test("compound positions guide preserves entry points and reconciles the illustr
     assert.ok(`${record.title} ${record.description} ${record.body}`.toLowerCase().includes(query))
   }
 
-  const legs = Array.from(guide.matchAll(/<td>([A-D])<\/td>\s*<td>Venue [A-C]<\/td>\s*<td>[^<]+<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td>(?:Buy|Short) (\d+) [^<]+<\/td>\s*<td[^>]*>(\d+)<\/td>/g))
+  const legs = Array.from(guide.matchAll(/<td>([A-D])<\/td>\s*<td>Venue [A-C]<\/td>\s*<td>[^<]+<\/td>\s*<td[^>]*>([\d.]+)<\/td>\s*<td>(Buy|Short) (\d+) [^<]+<\/td>\s*<td[^>]*>(\d+)<\/td>/g))
   assert.deepEqual(legs.map(([, leg]) => leg), ["A", "B", "C", "D"])
-  const gross = legs.reduce((total, [, , price, quantity, value]) => {
+  const gross = legs.reduce((total, [, , price, , quantity, value]) => {
     assert.equal(Number(price) * Number(quantity), Number(value))
     return total + Number(value)
   }, 0)
@@ -123,6 +137,18 @@ test("compound positions guide preserves entry points and reconciles the illustr
       "Check the fill and reconcile inventory",
     ],
   ])
+  const drill = guide.split('id="offline-paper-rehearsal"')[1].split('id="implementation-references"')[0]
+  const checkpoints = [...drill.matchAll(/<td>([^<]+)<\/td>((?:\s*<td[^>]*>-?\d+<\/td>){5})/g)]
+    .map(([, stage, quantities]) => [
+      stage,
+      ...Array.from(quantities.matchAll(/>(-?\d+)<\/td>/g), ([, quantity]) => quantity),
+    ].join(","))
+  assert.equal(checkpoints.length, 8)
+  const signedTargets = legs.map(([, , , direction, quantity]) => Number(quantity) * (direction === "Short" ? -1 : 1))
+  assert.equal(checkpoints[0], "blocked: D,0,0,0,0,0")
+  assert.equal(checkpoints[5], `rebalance fill confirmed,${signedTargets.join(",")},0`)
+  assert.equal(checkpoints[7], "group close confirmed,0,0,0,0,0")
+  assert.deepEqual(rehearse(drill), checkpoints)
 })
 
 test("portfolio recovery builds, runs the paper ledger and is indexed for search", async t => {
@@ -143,23 +169,13 @@ test("portfolio recovery builds, runs the paper ledger and is indexed for search
   assert.match(html, /id="paper-recovery-drill"/)
   assert.match(html, /<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>/)
   const drill = html.split('id="paper-recovery-drill"')[1].split('id="share-evidence-safely"')[0]
-  const example = drill.match(/<div data-copy-example><pre><code[^>]*>([\s\S]*?)<\/code>/)
-  assert.ok(example)
-  const script = new MarkdownIt().utils.unescapeAll(example[1])
-  const rehearsal = spawnSync(process.execPath, ["--permission", "--input-type=module", "--eval", script], {
-    env: {},
-    encoding: "utf8",
-    timeout: 5000,
-  })
-  assert.ifError(rehearsal.error)
-  assert.equal(rehearsal.status, 0, rehearsal.stderr)
   const rows = [...drill.matchAll(/<td>(\d{2}:\d{2})<\/td>\s*<td>[^\n]*<\/td>((?:\s*<td[^>]*>[\d,]+<\/td>){4})/g)]
   assert.equal(rows.length, 7)
   const checkpoints = rows.map(([, time, amounts]) => [
     time,
     ...Array.from(amounts.matchAll(/>([\d,]+)<\/td>/g), ([, amount]) => amount.replaceAll(",", "")),
   ].join(","))
-  assert.deepEqual(rehearsal.stdout.trim().split("\n"), checkpoints)
+  assert.deepEqual(rehearse(drill), checkpoints)
 
   const index = JSON.parse(await readFile(join(root, "dist/search.json"), "utf8"))
   assert.ok(index.some(page => page.url === path && page.body.includes("Degraded journal")))
