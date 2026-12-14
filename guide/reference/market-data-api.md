@@ -50,6 +50,37 @@ parameters return 400.
 Venue kinds in the shared contract are `clob`, `amm` and `pamm`.
 AMM connector work is tracked in #607 and dashboard work in #608.
 
+## Instrument catalog
+
+`GET /api/markets/instruments` describes the configured Markets adapters, including replay sources. For a strategy’s current live inputs, use `/api/instruments` and the matching `catalog_preview.live` on the saved strategy. Its revision changes when a source loses an operation.
+
+`GET /api/instruments?base=BTC&product=spot&limit=10` lists configured instruments in canonical ID order. It uses the feeds server’s Host, Origin and proxy-token checks. Reads never start subscriptions or replay recordings. Disabled sources remain visible.
+
+Filter by `venue`, `network`, `base`, `quote` or `product`. Product accepts `spot`, `perpetual`, `future` and `binary`. Filters are exact and case-sensitive. Pages default to 50 items and allow 1–100. Pass `next_cursor` as `cursor` with the same filters. Restart from the first page after a revision change. Unknown or repeated parameters, stale cursors and `limit=101` return HTTP 400.
+
+Each row in `instruments` has a format 2 `id`, `source_state` and the currently supported `operations`. The `canonical_id` hashes the venue, network, native ID and product. Keep the instrument and catalog `revision` with the preview. Resolve them against the current catalog at start. A changed revision invalidates the preview. Missing limits are `null`. A missing funding observation differs from a rate of `"0"`.
+
+Request `GET /api/instruments?id=<canonical_id>&size=1&revision=<revision>` for the latest observations and buy and sell quotes in native quote units for 1 base unit. Both size and revision are optional. Keep list filters separate from detail requests. A changed revision or an unavailable requested quote returns HTTP 409. Books require a fresh snapshot after interruption. Both receipt and source time must be within 45 seconds. The response keeps the venue sequence when supplied, the original Coinbase timestamp and the time basis. Book prices exclude fees. Pool quotes include the pool fee and exclude gas. Pool impact is the signed difference from the block reference in basis points. An absent ladder size returns `size_unavailable`.
+
+| Mainnet source | Product | Available observations with fresh evidence |
+| --- | --- | --- |
+| Hyperliquid | Perpetual | Depth, quotes, trades and funding when supplied |
+| Binance | Spot and USD-M perpetual | Depth, quotes and trades |
+| Coinbase | Spot | Depth, quotes and trades |
+| Bitget | Spot and perpetual | Depth, quotes and trades |
+| Ethereum chain 1 | WETH/USDC spot pool | Block and hash, token addresses, decimals and ladder quotes |
+| Polymarket | Pinned outcome | Named side, condition, token, expiry, question and book |
+
+All rows are public data only. Paper modeling, account reads, orders, cancellation and reconciliation stay disabled. A stale or blocked source loses its observation capabilities independently. After the first partial minute, each exchange stream publishes a completed UTC minute candle when a trade enters a later minute. Disconnects reset aggregation. Candle freshness uses the bucket end and receipt time. The catalog excludes archive candles and replay data.
+
+Binance `SOLUSDT` selects USD-M. Add `SOLUSDT-SPOT` to the configured instrument list for spot. Both use native symbol `SOLUSDT`. The product distinguishes them. BTC and ETH follow the same rule. The default configuration adds no subscriptions.
+
+### Pinned outcomes
+
+The live sources file accepts up to 8 `[[outcomes]]` entries. Supply `slug`, `base` (BTC, ETH or SOL), `condition_id`, `up_token`, `down_token`, `expiry_ms` and `rules_sha256` (SHA-256 of the exact provider description). Pin each verified token by name. Only Up and Down are accepted. The network is `polygon` and the native ID is the selected token. Reordering the names together with the tokens preserves identity. A changed token, rule or condition invalidates the observation.
+
+Keep `access_confirmed` false unless geographic access is confirmed. The default sends no requests. Confirmed reads use the fixed Gamma slug and CLOB book endpoints. A denied request stops the provider and reports `provider_unavailable`. Check access and contract identity before restarting. Never retry through another location. Suspended, expired, pending-resolution and settled outcomes have no entry capability. Pending resolution leaves the inventory unresolved. No contract rolls automatically.
+
 ## Opt-in live spot markets
 
 Set `GLITCH_MARKET_COINBASE_TAKER_BPS` to an explicit decimal
