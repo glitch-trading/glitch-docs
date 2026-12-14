@@ -19,6 +19,15 @@ const escape = md.utils.escapeHtml
 const pages = new Map()
 const run = promisify(execFile)
 
+const renderFence = md.renderer.rules.fence
+md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+  const block = renderFence(tokens, index, options, env, renderer)
+  if (tokens[index].info.trim() !== "js # check") return block
+  return `<div data-copy-example>${block}</div>`
+}
+md.renderer.rules.table_open = () => '<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>'
+md.renderer.rules.table_close = () => "</table></div>"
+
 function requireRule(condition, path, message) {
   if (!condition) throw new Error(`${path}: ${message}`)
 }
@@ -131,7 +140,7 @@ function pageHtml(page, ordered) {
 <title>${escape(page.title)} · glitch guide</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="description" content="${escape(page.description)}">
-<link rel="stylesheet" href="/guide.css"><script src="/search.js" defer></script></head>
+<link rel="stylesheet" href="/guide.css"><script src="/search.js" defer></script><script src="/copy.js" defer></script></head>
 <body><a class="skip" href="#content">Skip to content</a>
 <header><a class="brand glitch" href="/">glitch</a><span class="dot" aria-hidden="true">·</span><a href="/">Guide</a><a class="right" href="https://github.com/glitch-trading/glitch-docs">Source</a></header>
 <div class="layout"><aside>
@@ -157,7 +166,7 @@ for (const page of ordered) {
 }
 await rm(output, { force: true, recursive: true })
 for (const page of ordered) await emit(page.url.slice(1), pageHtml(page, ordered))
-for (const file of ["guide.css", "search.js", "favicon.svg", "CNAME"]) await emit(file, await readFile(new URL(file, import.meta.url)))
+for (const file of ["guide.css", "search.js", "copy.js", "favicon.svg", "CNAME"]) await emit(file, await readFile(new URL(file, import.meta.url)))
 const overview = pages.get("index.md")
 const summary = `# glitch guide\n\n> ${overview.description}\n`
 const indexLink = page => `- [${page.title.replace(/[\\[\]]/g, "\\$&")}](${page.url}): ${page.description}`

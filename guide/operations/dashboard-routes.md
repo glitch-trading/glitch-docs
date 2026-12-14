@@ -109,3 +109,7 @@ from the cache. Assets are tagged against the crypto alias list. Company filters
 list of Companies catalog IDs (`coinbase`, `kraken`); other catalog companies
 show no articles until the list is extended. News and company profiles cover
 crypto only. RWA market data and research are in scope independently.
+
+## Portfolio recovery
+
+See [portfolio incident recovery](recovery.md#portfolio-incident-recovery) for dashboard availability and the offline rehearsal.

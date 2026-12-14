@@ -21,3 +21,5 @@ Prefix agreement covers the sampled cutoffs. The worker can still observe clocks
 
 See [strategy and runner authority](../strategies/index.md#strategy-and-runner-authority)
 for the current strategy output boundary and the planned group workflow.
+
+Stopping strategy evaluation leaves any existing paper inventory in place. Use the [paper recovery drill](../operations/recovery.md#paper-recovery-drill) to rehearse reconciliation after a restart.
