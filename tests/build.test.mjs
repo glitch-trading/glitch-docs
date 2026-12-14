@@ -175,10 +175,17 @@ test("portfolio recovery builds, runs the paper ledger and is indexed for search
     time,
     ...Array.from(amounts.matchAll(/>([\d,]+)<\/td>/g), ([, amount]) => amount.replaceAll(",", "")),
   ].join(","))
-  assert.deepEqual(rehearse(drill), checkpoints)
+  const replay = rehearse(drill)
+  assert.deepEqual(replay, checkpoints)
+  assert.deepEqual(replay.slice(1, 3), ["09:00,800,300,500,2", "09:01,800,300,500,2"])
+  assert.equal(replay.at(-1), "09:05,1000,0,1000,0")
 
   const index = JSON.parse(await readFile(join(root, "dist/search.json"), "utf8"))
   assert.ok(index.some(page => page.url === path && page.body.includes("Degraded journal")))
   const incidents = await readFile(join(root, "dist/operations/incidents.html"), "utf8")
   assert.ok(incidents.includes(`href="${path}#portfolio-incident-recovery">portfolio incident recovery</a>`))
+  const runner = await readFile(join(root, "dist/architecture/strategy-sandbox.html"), "utf8")
+  assert.ok(runner.includes(`href="${path}#paper-recovery-drill"`))
+  const glossary = await readFile(join(root, "dist/glossary.html"), "utf8")
+  assert.ok(glossary.includes(`href="${path}#recover-a-partial-entry"`))
 })
