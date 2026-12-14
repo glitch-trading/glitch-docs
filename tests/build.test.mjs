@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import MarkdownIt from "markdown-it"
 
 test("guide build emits static pages and rejects invalid contributions", async t => {
   const root = await mkdtemp(join(tmpdir(), "glitch-guide-"))
@@ -141,7 +142,24 @@ test("portfolio recovery builds, runs the paper ledger and is indexed for search
   const html = await readFile(join(root, "dist", path), "utf8")
   assert.match(html, /id="paper-recovery-drill"/)
   assert.match(html, /<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>/)
-  assert.match(html, /<div data-copy-example>/)
+  const drill = html.split('id="paper-recovery-drill"')[1].split('id="share-evidence-safely"')[0]
+  const example = drill.match(/<div data-copy-example><pre><code[^>]*>([\s\S]*?)<\/code>/)
+  assert.ok(example)
+  const script = new MarkdownIt().utils.unescapeAll(example[1])
+  const rehearsal = spawnSync(process.execPath, ["--permission", "--input-type=module", "--eval", script], {
+    env: {},
+    encoding: "utf8",
+    timeout: 5000,
+  })
+  assert.ifError(rehearsal.error)
+  assert.equal(rehearsal.status, 0, rehearsal.stderr)
+  const rows = [...drill.matchAll(/<td>(\d{2}:\d{2})<\/td>\s*<td>[^\n]*<\/td>((?:\s*<td[^>]*>[\d,]+<\/td>){4})/g)]
+  assert.equal(rows.length, 7)
+  const checkpoints = rows.map(([, time, amounts]) => [
+    time,
+    ...Array.from(amounts.matchAll(/>([\d,]+)<\/td>/g), ([, amount]) => amount.replaceAll(",", "")),
+  ].join(","))
+  assert.deepEqual(rehearsal.stdout.trim().split("\n"), checkpoints)
 
   const index = JSON.parse(await readFile(join(root, "dist/search.json"), "utf8"))
   assert.ok(index.some(page => page.url === path && page.body.includes("Degraded journal")))
