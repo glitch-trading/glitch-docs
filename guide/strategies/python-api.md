@@ -20,18 +20,30 @@ target = int(event.price > history[i - 1].price)
 | `0` | Flat |
 | `1` | Long |
 
+### Risk limits
+
+`risk(key, value)` declares an exit rule that the engine applies to the paper position. Write each call on its own line directly after `trigger`, with a literal key and a literal number.
+
+| Key | Value | Exit when |
+| --- | --- | --- |
+| `stop_loss` | Percent from 0.01 to 100, at most 2 decimals | The position has lost that percent of its entry reference. |
+| `take_profit` | Percent from 0.01 to 100, at most 2 decimals | The position has gained that percent. |
+| `max_hold` | Whole hours from 1 to 10000 | The position has been open that long. |
+
+Use each key at most once. A repeated or unknown key, a value outside its range or type, a `risk` call after any other statement, or a second `trigger` raises an error before the strategy runs. A reached limit sets the target to flat. The same direction can reopen only after the strategy's own target has changed from it. Limits are checked on matching events only.
+
 The decision for a completed candle normally takes effect at the next open. An unchanged target does not trigger a new entry. Replay closes exposure at the final open and cannot open a new position there.
 
 ## Event inputs
 
-The paper worker compiles a strategy once per request. `event` is the current observation. `history` includes matching observations through index `i`. `candle` and `candles` are aliases for those inputs. `long` and `short` start false each time. `position` is the last paper target, initially zero. Store values across matches in `state`. The next request starts fresh. `params` is a JSON object or `None`.
+The paper worker compiles a strategy once per request. `event` is the current observation. `history` includes matching observations through index `i`. `candle` is the same object as `event`, and `candles` is the same list as `history`. For a non-candle trigger, `candle` is still the current event. `long` and `short` start false each time. `position` is the last paper target, initially zero. Store values across matches in `state`. The next request starts fresh. `params` is a JSON object or `None`.
 
 Use `glitch.sandbox.evaluate_events(source, rows, params, market=(asset, venue), cancel=cancel)` with the sandbox runner. Each row has a `kind` and a nonnegative integer `time_ns` in UTC, plus exactly the fields below. Supply decimal amounts as positive strings. Rows must be chronological. Equal timestamps preserve input order.
 
 | Trigger kind | Setting | Input row |
 | --- | --- | --- |
 | `candle` | `1s`, `1m`, `5m`, `15m`, `1h`, `4h`, `1d` | `candle` with `frame`, `open`, `high`, `low`, `price` (close). Timestamp at close. |
-| `cron` | Five UTC fields, e.g. `0 9 * * 1-5` | `clock` with `price` at a scheduled minute. Sunday is 0. |
+| `cron` | Five UTC fields, e.g. `0 9 * * 1-5` | `clock` with `price` at a scheduled minute. Sunday is 0. When day of month and weekday are both restricted, a match on either one counts, as in Vixie cron. |
 | `interval` | Milliseconds as a string, from `"1"` to `"86400000"` | `clock` with `price` at a multiple of the interval since the Unix epoch. |
 | `order` | `any`, `accepted`, `partial`, `filled`, `cancelled`, `rejected` | `order` with `order_id`, `status`, `price` (reference). |
 | `trade` | `any`, `buy`, `sell` | `trade` with `side`, `size`, `price`. |
@@ -77,7 +89,7 @@ This is bounded paper replay. It provides no live order gateway, continuous stat
 
 <!-- END GENERATED API -->
 
-The hourly archive runner supplies the instrument and venue in `batch.asset` and `batch.venue`. Both default to `None` for batches without market information.
+The hourly archive runner supplies the instrument and venue in `batch.asset` and `batch.venue`. Both default to `None` for batches without market information. The archive runner always reports the venue `hyperliquid`, so a strategy whose source is restricted to another venue cannot run on an archived backtest. `evaluate_events` takes the pair from its `market=(asset, venue)` argument, so event replay can match any venue the host names.
 
 The worker supplies frozen event records. Candle bounds and funding timestamps use UTC milliseconds. A candle covers `[start_ms, end_ms)`. Only funding observations strictly before the decision are visible. Rates are fractions, so `0.0001` means 0.01%.
 
@@ -95,6 +107,12 @@ The worker supplies the following names before it evaluates a strategy. Use them
 | `math` | Use `ceil`, `floor`, `sqrt`, `exp`, `log`, `log10`, `isfinite`, `isclose`, `fabs`, `fsum`, `pi` and `e`. |
 | `Batch`, `Candle`, `Funding` | Work with the Glitch inputs above. `Mapping` and `FundingEvent` are available for annotations. |
 
-Use plain classes and functions, loops, conditionals and comprehensions. The worker restricts built-ins and attribute access. File access, dynamic code evaluation, private attributes, class inheritance, decorators and asynchronous code are unavailable. The worker checks the whole strategy before running it.
+Use plain classes and functions, loops, conditionals, comprehensions and `try`. The worker checks the whole strategy before running it and rejects anything outside these lists.
 
-Use only the supplied inputs, explicit parameters and stable iteration order. Avoid clocks, randomness, environment-dependent values and hash-dependent ordering. Each evaluation gets a fresh worker. The [prefix check](sandbox.md) catches differences at sampled cutoffs.
+- **Syntax:** imports, `with`, `del`, `global`, `nonlocal`, `yield`, `await`, `async`, decorators, class inheritance and type parameters are rejected. So is assigning to an attribute, such as `candle.close = 1`.
+- **Built-ins:** `abs`, `all`, `any`, `bool`, `dict`, `enumerate`, `filter`, `float`, `int`, `isinstance`, `iter`, `len`, `list`, `map`, `max`, `min`, `next`, `object`, `range`, `reversed`, `round`, `set`, `sorted`, `str`, `sum`, `tuple`, `type`, `zip`, and the exceptions `ArithmeticError`, `AssertionError`, `IndexError`, `KeyError`, `TypeError`, `ValueError` and `ZeroDivisionError`. `type` accepts only parameter and price values. Other built-ins, such as `open`, `print`, `getattr` and `eval`, are unavailable.
+- **Attributes:** only names on an allowlist can be read, so `"x".upper()`, `.join`, `.split` and `.format` fail. An attribute that starts with an underscore always fails, and so does any variable or function name that starts with two underscores. Methods you define on your own classes are allowed. The list is the `math` functions above; the event, batch and funding fields (`time_ns`, `kind`, `detail`, `price`, `size`, `bid`, `ask`, `order_id`, `open`, `high`, `low`, `close`, `start_ms`, `end_ms`, `time_ms`, `rate`, `asset`, `venue`, `candles`, `funding`, `validate_closes`); the list and `deque` methods `append`, `appendleft`, `extend`, `extendleft`, `pop`, `popleft`, `clear`, `copy`, `count`, `index`, `reverse`, `sort`, `add`, `discard` and `remove`; the dictionary methods `get`, `items`, `keys`, `values`, `update` and `setdefault`; and the `Decimal` methods `is_finite`, `is_nan`, `sqrt`, `quantize` and `to_integral_value`.
+
+Use only the supplied inputs, explicit parameters and stable iteration order. Avoid clocks, randomness, environment-dependent values and hash-dependent ordering. Each evaluation gets a fresh worker.
+
+Event replay has no prefix check. It cannot see ahead because `history` holds only the events up to the current one. The hourly backtest also reruns the strategy on [prefixes](sandbox.md) of the candles and compares the signals, which catches differences only at the sampled cutoffs.

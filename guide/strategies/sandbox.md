@@ -18,6 +18,6 @@ order: 30
 
 The worker runs without network access or writable storage. Treat errors as failed trials. Use the dashboard run error and log for diagnostics. See the [sandbox design](../architecture/sandbox-operations.md) for deployment details.
 
-The supervisor compares the full result with fresh evaluations on prefixes. For `n` candles it uses the distinct lengths `max(1, n // 4)`, `n // 2`, `3 * n // 4`, and `n - 1`. Each prefix drops funding at or after the last included candle's end. It stops at the first differing signal.
+An event replay runs no prefix check. It cannot see ahead because `history` holds only the events up to the current one. For hourly backtests, the supervisor compares the full result with fresh evaluations on prefixes. For `n` candles it uses the distinct lengths `max(1, n // 4)`, `n // 2`, `3 * n // 4`, and `n - 1`. Each prefix drops funding at or after the last included candle's end. It stops at the first differing signal.
 
-**Lookahead check failed at bar 3 on replay of 6 bars** means the fourth signal differed on a replay using the first six candles. Inspect the inputs used to calculate the fourth signal. A full-window average, the final candle, or funding from after the decision can change an earlier signal. A mismatch can also come from nondeterminism. Agreement covers only the cutoffs sampled.
+**Lookahead check failed at bar 3 on replay of 6 bars** means the fourth signal differed on a replay using the first six candles. Inspect the inputs used to calculate the fourth signal. A full-window average, the final candle, or funding from after the decision can change an earlier signal. A mismatch can also come from nondeterminism. Agreement covers only the cutoffs sampled, and only hourly backtests run the check.
