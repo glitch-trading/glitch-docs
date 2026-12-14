@@ -25,7 +25,7 @@ Backtests are marked **Coming soon** in this version. The **Backtests** tab and 
 
 [Web PR #22](https://github.com/glitch-trading/glitch-web/pull/22) proposes sending the opened source hash as `expected_version` on save. It keeps the local draft if a save fails. The response tells you which HTTP 409 occurred.
 
-- **Stale version.** If another editor saved first, reload and compare the latest source with **View local draft**. The earlier draft opens read-only. Copy the edits you want into the current version.
-- **Missing position plan.** The source editor cannot supply `position_plan`. Use a client that can preserve the plan and send the opened version. Reloading alone cannot resolve this error. [Core PR #898](https://github.com/glitch-trading/glitch-core/pull/898) proposes the same check for paired directives.
+- **Stale version.** Core returns `expected_version: strategy changed, reload before saving`. After Web #22, reload and open **View local draft** to compare the earlier draft with the latest source. Copy the edits you want into the current version. **Discard earlier draft** removes that local copy. Tabs editing the same version share a draft, so changes in one tab can overwrite another tab's draft.
+- **Missing position plan.** Core returns `position_plan: required when editing a planned revision`. Every revision with a saved plan requires a client that sends both the plan and the opened version. The dashboard editor sends only source and version. [Core PR #898](https://github.com/glitch-trading/glitch-core/pull/898) extends this restriction to migrated fixed-direction strategies, including single-leg plans, and paired directives. Reloading cannot resolve this error.
 
 See [position plans](../architecture/core-and-strategies.md#position-plans) for the proposed migration rules.

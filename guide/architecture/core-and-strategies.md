@@ -93,9 +93,9 @@ List and detail responses expose `plan_metadata` with `format_version`, `readine
 
 ### Proposed legacy migration
 
-Core #898 writes fixed-direction declarations to the existing `strategy_position_plans` table. It preserves source bytes, existing plans and pinned runs. A mismatched source digest skips migration and marks that list entry invalid. A malformed legacy runner profile raises a review warning. No settings change and no session starts.
+Core #898 writes fixed-direction declarations to the existing `strategy_position_plans` table. It preserves source bytes, existing plans and pinned runs. Missing source rows and mismatched source digests leave the strategy visible with `invalid` readiness. If a legacy `runner_settings` table exists, the list response includes a `runner_review` warning for unreadable profiles or legacy coin and exchange settings. Migration starts no session.
 
-Only Hyperliquid BTC, ETH and SOL perpetuals on mainnet or testnet qualify. A Polymarket pair requires mainnet and a fixed direction. Follow can switch direction, so it keeps its signed targets and requires explicit binding. A pair also requires binding until the exact outcome token is known.
+Only Hyperliquid BTC, ETH and SOL perpetuals on mainnet or testnet qualify. A Polymarket pair requires mainnet and a fixed direction. Migrated fixed-direction plans report `requires_compound_runner`. Follow and paired directives report `requires_binding`. Follow can switch direction. A pair needs an exact outcome token. The signed targets appear in `plan_metadata.targets` for these unbound directives.
 
 The migration fixtures live in `crates/glitch-feeds/src/strategies/legacy.json`. Read target rows in signal order −1, 0, +1.
 
@@ -104,15 +104,15 @@ The migration fixtures live in `crates/glitch-feeds/src/strategies/legacy.json`.
 | `hyperliquid mainnet BTC follow` | −1, 0, +1 | BTC perpetual, 10,000 bps |
 | `hyperliquid mainnet BTC short \| polymarket YES 35 eth-up` | (0, 0), (0, 0), (−1, +1) | BTC short 6,500 bps and YES 3,500 bps. Resolve the exact token first. |
 
-Fixed long opens on +1. Fixed short also opens on +1. Both flatten on 0 and −1. A placeholder, ambiguous directive or invalid split blocks readiness. A saved runner with a legacy coin or exchange requires review. Migration leaves capital, limits and run references in place and starts no session.
+Fixed long opens on +1. Fixed short also opens on +1. Both flatten on 0 and −1. A placeholder, ambiguous directive or invalid split leaves `readiness` at `requires_binding` with empty `legs` and a code in `warnings`.
 
-Use `expected_version` for optimistic concurrency. Editing a revision with a saved plan requires both `expected_version` and `position_plan`. Core #898 extends this protection to paired directives, including placeholders. It rejects unversioned archive requests for pairs and multi-leg plans. Read the [editor conflict guide](../strategies/editor.md#version-conflicts) before retrying an edit.
+Use `expected_version` for optimistic concurrency. Editing a revision with a saved plan requires both `expected_version` and `position_plan`. Core #898 extends this protection to paired directives, including placeholders. The archive endpoint accepts no version. Pairs and multi-leg plans cannot be archived yet. Read the [editor conflict guide](../strategies/editor.md#version-conflicts) before retrying an edit.
 
 ### Proposed journal identity and recovery
 
-Use one journal per venue, network and account alias. A run, strategy version, group key and instance number pin one executable plan hash. A different hash for that instance fails. Reopening a named group uses a fresh instance and may pin a different hash. Within an instance, decisions identify each leg and its attempt number.
+Use one journal per venue, network and account alias. A run, strategy version, group key and instance number pin one executable plan hash. A different hash for that instance fails. The caller supplies the hash and a fresh instance number when reopening a group. The journal checks hash consistency within the instance. It cannot verify the hash against the plan itself. Within an instance, decisions identify each leg and its attempt number.
 
-The journal compares the full intent on retry, including canonical decimal price and quantity, side, units, decision time and causal reference. Changing a field under the same client ID fails before the attempt is written. Legacy and compound attempts share client IDs. An unresolved order blocks new attempts, including linked replacements, cancellations and compensation. A causal link requires a terminal parent on the same leg.
+The journal compares the full intent on retry, including canonical decimal price and quantity, side, units, decision time and causal reference. Changing a field under the same client ID fails before the attempt is written. Legacy and compound attempts share one client ID namespace. Reusing an ID across the two returns `Duplicate`. An unresolved order blocks new attempts, including linked replacements, cancellations and compensation. A causal link requires a terminal parent on the same leg. Use the next attempt number and a decision number and timestamp at least as recent as the parent's.
 
 The journal stores schema 1 attempts and appends events in arrival order. The caller supplies a separate sequence starting at 1 for each order. Source, receipt and effective times are Unix milliseconds. A venue execution ID and revision identify one fill per binding. Duplicate delivery keeps the first receipt. A correction increments the revision and replaces the previous economic contribution. Cash and quantity are unsigned amounts with a separate side. Fees remain grouped by unit.
 
@@ -126,4 +126,4 @@ The journal stores schema 1 attempts and appends events in arrival order. The ca
 
 Pending and unknown orders can receive direct venue evidence. Accepted and partial orders can become unknown or canceled. A filled order accepts only a correction. These records grant no submission permission.
 
-Check status before using totals. An unknown order can already include observed fills. Those totals are incomplete. Supply missing events through `observe` with their original sequence numbers. The journal checks transitions and fill sizes as the gap closes. Legacy `recover` refuses unresolved compound orders. Automated venue reconciliation remains separate.
+Check status before using totals. An unknown order can already include observed fills. Those totals are incomplete. Supply missing events through `observe` with their original sequence numbers. The journal checks transitions and fill sizes as the gap closes. Legacy `recover` refuses unresolved compound orders. An unfilled gap blocks new attempts. Automated venue reconciliation is unavailable.

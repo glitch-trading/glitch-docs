@@ -191,4 +191,4 @@ row shows both inventory and working quantity at zero.
 The current [core event declarations](https://github.com/glitch-trading/glitch-core/blob/f63048a99e5c558431ba2e73e12ae229ba2c25a9/python/src/glitch/sandbox/_events.py),
 [example strategy](https://github.com/glitch-trading/glitch-strategy/blob/24c9f71280fe4b8939f25d4f41d9ce7faba82e77/strategies/momentum.py)
 and [Blocks cards](https://github.com/glitch-trading/glitch-web/blob/6df663293bac7929cd163dd6733c93c97797b261/src/lib/trading-card.ts)
-show the scalar workflow. The [V2 basket fixture](../architecture/core-and-strategies.md#format-2) uses spot and perpetual legs. The worked example uses outcome shares. The worked example has no provider-specific verification.
+show the scalar workflow. The [V2 basket fixture](../architecture/core-and-strategies.md#format-2) uses spot and perpetual legs. The worked example combines spot, perpetual and outcome legs without provider-specific verification.
