@@ -85,7 +85,7 @@ function headingAnchors(tokens) {
 }
 
 
-async function validateLinks(page, tokens) {
+function validateLinks(page, tokens) {
   for (const token of tokens) {
     if (token.type === "image") throw new Error(`${page.path}: use text or tables in the guide`)
     if (token.type === "link_open") {
@@ -100,7 +100,7 @@ async function validateLinks(page, tokens) {
         page.path, `unresolved link ${href}`)
       token.attrSet("href", target.url + (fragment ? `#${encodeURIComponent(fragment)}` : ""))
     }
-    if (token.children) await validateLinks(page, token.children)
+    if (token.children) validateLinks(page, token.children)
   }
 }
 
@@ -152,7 +152,7 @@ async function emit(name, content) {
 await collect()
 const ordered = [...pages.values()].sort((a, b) => a.order - b.order || (a.path < b.path ? -1 : 1))
 for (const page of ordered) {
-  await validateLinks(page, page.tokens)
+  validateLinks(page, page.tokens)
   await checkExamples(page)
 }
 await rm(output, { force: true, recursive: true })
