@@ -31,3 +31,5 @@ order: 30
 | [Fee](concepts/fees-cost-stress.md) | A charge included in or applied to a modeled transaction. |
 | [Slippage](concepts/fees-cost-stress.md) | A modeled execution cost attributable to a worse price than the reference price. |
 | [Cost stress](concepts/fees-cost-stress.md) | Recomputing net results under higher modeled costs. |
+| [Reservation](operations/recovery.md#read-the-balances) | Cash committed to an outstanding order until the matching fills or terminal remainder are confirmed. |
+| [Reconciliation](operations/recovery.md#recover-a-partial-entry) | Matching durable order and fill evidence to confirmed inventory and outstanding commitments. |

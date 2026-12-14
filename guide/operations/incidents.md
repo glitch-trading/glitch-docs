@@ -13,3 +13,5 @@ order: 60
 
 See [capacity and monitoring](monitoring.md) for identifying resource pressure
 and [backups and restore](recovery.md) for volume boundaries.
+
+For outstanding orders or inventory after an interruption, see [portfolio incident recovery](recovery.md#portfolio-incident-recovery).

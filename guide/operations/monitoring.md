@@ -27,3 +27,5 @@ runner (128 MiB) and Lab (512 MiB) have a combined configured limit of
 As an operator practice, schedule builds, backup drills and routine cleanup
 during quiet hours. Route persistent service failures, low disk space and
 evidence integrity failures to an alert channel that remains active overnight.
+
+For stale inputs, incomplete balances or a halted position, use the [portfolio decision table](recovery.md#decide-from-the-evidence).

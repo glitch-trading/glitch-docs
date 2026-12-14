@@ -36,6 +36,8 @@ test("guide build emits static pages and rejects invalid contributions", async t
   assert.match(html, /tree\/main\/crates"/)
   assert.match(html, /href="https:\/\/github\.com\/glitch-trading\/glitch-web"/)
   assert.match(html, /<script src="\/search\.js" defer>/)
+  assert.match(html, /<script src="\/copy\.js" defer>/)
+  assert.match(html, /<div data-copy-example><pre><code[^>]*>assert\.ok\(mock\)/)
   assert.match(await readFile(fixture("dist/llms.txt"), "utf8"), /\[Guide\]\(\/index\.html\): A checked guide\./)
   assert.match(await readFile(fixture("dist/llms-full.txt"), "utf8"), /## Detail/)
   await readFile(fixture("dist/favicon.svg"))
@@ -99,4 +101,29 @@ test("compound positions guide preserves entry points and reconciles the illustr
   }, 0)
   assert.equal(gross, 500)
   assert.match(guide, /600 quote-unit gross allocation, the legs use 500 and leave 100 unassigned/)
+})
+
+test("portfolio recovery builds, runs the paper ledger and is indexed for search", async t => {
+  const root = await mkdtemp(join(tmpdir(), "glitch-recovery-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await Promise.all([
+    cp(new URL("../guide/", import.meta.url), join(root, "guide"), { recursive: true }),
+    cp(new URL("../site/", import.meta.url), join(root, "site"), { recursive: true }),
+    cp(new URL("../.github/docs-content.json", import.meta.url), join(root, ".github/docs-content.json")),
+    symlink(fileURLToPath(new URL("../node_modules", import.meta.url)), join(root, "node_modules")),
+  ])
+
+  const build = spawnSync(process.execPath, [join(root, "site/build.mjs")], { encoding: "utf8", timeout: 10_000 })
+  assert.equal(build.status, 0, build.stderr)
+
+  const path = "/operations/recovery.html"
+  const html = await readFile(join(root, "dist", path), "utf8")
+  assert.match(html, /id="paper-recovery-drill"/)
+  assert.match(html, /<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>/)
+  assert.match(html, /<div data-copy-example>/)
+
+  const index = JSON.parse(await readFile(join(root, "dist/search.json"), "utf8"))
+  assert.ok(index.some(page => page.url === path && page.body.includes("Degraded journal")))
+  const incidents = await readFile(join(root, "dist/operations/incidents.html"), "utf8")
+  assert.ok(incidents.includes(`href="${path}#portfolio-incident-recovery">portfolio incident recovery</a>`))
 })

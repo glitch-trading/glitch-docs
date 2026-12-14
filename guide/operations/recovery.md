@@ -26,3 +26,152 @@ Deploy updated images from a reviewed revision after backing up. Keep the prior
 revision and image set available. If validation fails, stop the affected services
 and use the previous reviewed image set with compatible data. If it needs older
 data, restore the corresponding backup to fresh volumes before switching.
+
+## Portfolio incident recovery
+
+Use this runbook to decide whether there is enough evidence to proceed after an interruption. The drill uses fictional cash and inventory and needs no exchange credentials.
+
+Dashboard source checked at [revision `6df663293bac7929cd163dd6733c93c97797b261`](https://github.com/glitch-trading/glitch-web/tree/6df663293bac7929cd163dd6733c93c97797b261). The portfolio route and emergency controls are pending [dashboard delivery](https://github.com/glitch-trading/glitch-web/issues/15). The state names and action labels below describe the paper workflow. Dashboard control behavior and the multi-venue rehearsal remain unverified. Last offline paper rehearsal: 2026-12-14.
+
+### Decide from the evidence
+
+Read from portfolio to custody account, strategy version, group instance, leg, order and fill. Match scope, snapshot revision and as-of time at every step. A stale overview can retain the last confirmed quantity. Use its timestamp and mark newer activity unknown until the evidence catches up.
+
+| State | Observable symptom | Scope | Safe next action | Expected evidence | Escalate when |
+| --- | --- | --- | --- | --- | --- |
+| Healthy | Fresh inputs, complete projection, consistent revisions | Selected account and group | Inspect inventory and outstanding actions | Journal checkpoint and leg totals agree | Revisions or quantities disagree |
+| Stale | Input age exceeds its limit or connection drops | Affected feed, conversion or snapshot | Hold new risk and retain last confirmed values | Fresh inputs and matching revisions after reconnect | Freshness stays outside its limit or scope is unclear |
+| Blocked | Preflight or policy denies an operation | Request and applicable limit or permission | Record the denial and keep current exposure visible | Rejected request ID, reason and unchanged state | An authorized operator must resolve the policy or data failure |
+| Pending | Request acknowledged, or submission outcome unknown | Order and its unfilled quantity | Keep the reservation and reconcile by ID before any retry | Confirmed fills plus terminal order evidence, or explicit unresolved status | The reconciliation window expires without a terminal result |
+| Partially filled | Confirmed fill is smaller than the order | Leg and group, including imbalance | Pause new risk and account for the remainder | Unique fills, remaining size and settlement status | Pending fills can invalidate the reduction bound or imbalance exceeds the allowed window |
+| Halted | Risk halt is latched | Named strategy, group or shared account | Keep halt in force and inspect existing inventory | Halt reason, scope and confirmed residual | Reset authority or safe reduction quantity is unclear |
+| Intervention required | Conflicting fills, journal gap or inaccessible provider | Affected order through its account projection | Preserve evidence and wait for an authorized reviewer | A coherent revision with confirmed orders, fills and settlement | Immediately if identity, side or remaining exposure cannot be established |
+| Closed | Confirmed inventory is zero and orders are terminal | Named group and all its legs | Check settlement, fees and residual dust before signing off | Final quantities, balances and terminal order evidence | Settlement, dust or a late fill contradicts closure |
+
+Use this evidence path after an interruption. At each step, a gap leads to the stopping point in the table.
+
+```text
+Last confirmed checkpoint
+        ↓ Match scope and revision
+Orders, unique fills and settlement
+        ↓ Confirm pending remainder
+Residual inventory and safe action bound
+```
+
+Stop at the last confirmed checkpoint when evidence runs out. **Unknown** means silence, a timeout or inconsistent evidence. Keep the outstanding size in risk calculations. **Rejected** requires an explicit denial for the request. **Canceled** requires terminal evidence for the order remainder. Fills that landed before cancel confirmation still count.
+
+### Read the balances
+
+- Use the persisted opening equity at the UTC day boundary and the same cutoff, scope and reporting currency throughout. Separate deposits and withdrawals from performance. A restart or timezone change does not create a new baseline.
+- Gross exposure adds absolute exposures. Net exposure sums signed exposures only within a compatible instrument and scope. Long 60 USD and short 40 USD of comparable exposure give 100 USD gross and +20 USD net. Distinct instruments and custody accounts retain their own exposure and collateral.
+- Available cash is usable under the current policy. Reserved cash is committed to outstanding orders. Count each reservation once and retain worst-case open-order exposure until the remainder is terminal. Margin is collateral committed to positions or orders. Keep unsettled amounts separate until posting or delivery is confirmed.
+- Realized P&L comes from closed quantity and its cost basis. Unrealized P&L uses the remaining quantity and current mark. Track fees and signed funding in their native currencies and check which amounts are posted. When a displayed total already includes fees or funding, avoid applying them again.
+- Missing or stale FX leaves native balances visible and converted totals incomplete. Record the FX source and as-of time. A local strategy may use different attribution, marks, fees or cutoffs from an account total. The account can also include other strategies, external flows, funding, collateral and unsettled amounts.
+
+### Recover a partial entry
+
+1. Read the last confirmed snapshot and note mode, revision, account alias, group and order IDs. Inspecting evidence is read-only. Closing the browser or stopping the worker does not close inventory or cancel orders.
+2. **Pause new risk** at the affected scope and verify the acknowledged pause in the journal. **Cancel outstanding** requests cancellation of a named remainder. Keep its reservation until terminal evidence arrives. Record each command request ID and wait for its outcome before issuing another command.
+3. **Reconcile** compares persisted order and fill evidence at the same scope. Refreshing a view is read-only. A reconcile command may advance the recovery record from confirmed evidence. Match order identities and deduplicate fills by durable identity. Recheck the revision and compute inventory from confirmed fills.
+4. **Reduce** requests a bounded decrease in confirmed inventory. Verify side, quantity and pending exposure first. The maximum is the amount that reduces the position without crossing zero under any remaining possible fill. If that cannot be established, wait. **Flatten** requests closure of the named scope and may leave residual inventory. Require the projected residual and explicit confirmation before either action. An acknowledgement means the request was received. Verify fills and settlement before recording closure.
+
+| Evidence gap | Stop and resume condition |
+| --- | --- |
+| Missing FX | Hold new risk that depends on the converted total. Resume after a fresh rate is attributable to the same snapshot. |
+| Unresolved settlement | Keep proceeds unavailable. Wait for posting or escalate an overdue amount with the settlement reference. |
+| Inaccessible provider | Keep the order outcome unknown and retain the reservation. Wait for terminal order and fill evidence. |
+| Operator permission denied | Stop at the recorded rejection. Route the request to an authorized operator and preserve the original outcome. |
+| Degraded journal | Stop commands and preserve the last coherent checkpoint. Resume review after replay or resync accounts for the gap without duplicate fills. |
+
+### Paper recovery drill
+
+Use a mock paper account `paper-a`, group `group-01` and spot order `order-01` for 5 units at 100 USD each. Opening cash is 1,000 USD, inventory is zero and the order reserves 500 USD. Fees, funding and FX changes are zero. Cash settlement is immediate in this fixture.
+
+Read the timeline in UTC order. Track cash, reserved cash and inventory after each row. Submit no requests outside the fixture.
+
+| UTC | Event and decision | Cash (USD) | Reserved (USD) | Units |
+| --- | --- | ---: | ---: | ---: |
+| 09:00 | Confirm `fill-01` for 2 units. Connection drops with 3 units unresolved. Pause new risk. | 800 | 300 | 2 |
+| 09:01 | Reject mock reduction `request-01` during the evidence gap. Keep the reservation. | 800 | 300 | 2 |
+| 09:02 | Reconcile late `fill-02` for 1 unit and ignore its duplicate notification. | 700 | 200 | 3 |
+| 09:03 | Restart and replay unique fills. The 2-unit remainder is still pending. | 700 | 200 | 3 |
+| 09:04 | Confirm cancellation of the 2-unit remainder and release the reservation. | 700 | 0 | 3 |
+| 09:05 | Mock reduction `request-02` confirms and settles 3 units at 100 USD each. | 1,000 | 0 | 0 |
+
+The guide build checks the fixture below. To run it independently, copy it into `paper-recovery.mjs` and run `node paper-recovery.mjs`. Available cash at the final checkpoint is 1,000 USD. Verify the rejected request leaves inventory and reservations unchanged.
+
+```js # check
+import { strict as check } from "node:assert"
+
+const price = 100
+const fills = new Map([["fill-01", 2]])
+const entryUnits = () => [...fills.values()].reduce((sum, units) => sum + units, 0)
+let pending = 3
+let reduced = 0
+
+const ledger = () => [
+  1000 - (entryUnits() - reduced) * price,
+  pending * price,
+  entryUnits() - reduced,
+]
+
+function reduce(units, evidence) {
+  if (!evidence.authorized) return "permission denied"
+  if (!evidence.journalComplete) return "journal gap"
+  if (!evidence.providerAvailable) return "provider unavailable"
+  if (!evidence.fxComplete) return "missing FX"
+  if (!evidence.settled) return "unresolved settlement"
+  if (pending) return "order unresolved"
+  if (units <= 0 || units > entryUnits() - reduced) return "outside reduction bound"
+  reduced += units
+  return "confirmed"
+}
+
+const complete = {
+  authorized: true,
+  journalComplete: true,
+  providerAvailable: true,
+  fxComplete: true,
+  settled: true,
+}
+
+check.deepEqual(ledger(), [800, 300, 2])
+check.equal(reduce(2, { ...complete, providerAvailable: false }), "provider unavailable")
+check.deepEqual(ledger(), [800, 300, 2])
+
+const notifications = [["fill-01", 2], ["fill-02", 1], ["fill-02", 1]]
+for (const [id, units] of notifications) {
+  if (fills.has(id)) continue
+  fills.set(id, units)
+  pending -= units
+}
+check.deepEqual(ledger(), [700, 200, 3])
+
+fills.clear()
+for (const [id, units] of notifications) fills.set(id, units)
+pending = 5 - entryUnits()
+check.deepEqual(ledger(), [700, 200, 3])
+check.equal(reduce(3, complete), "order unresolved")
+
+pending = 0
+check.deepEqual(ledger(), [700, 0, 3])
+for (const [flag, reason] of [
+  ["authorized", "permission denied"],
+  ["journalComplete", "journal gap"],
+  ["fxComplete", "missing FX"],
+  ["settled", "unresolved settlement"],
+]) {
+  check.equal(reduce(3, { ...complete, [flag]: false }), reason)
+  check.deepEqual(ledger(), [700, 0, 3])
+}
+check.equal(reduce(4, complete), "outside reduction bound")
+check.deepEqual(ledger(), [700, 0, 3])
+check.equal(reduce(3, complete), "confirmed")
+check.deepEqual(ledger(), [1000, 0, 0])
+```
+
+### Share evidence safely
+
+Keep UTC timestamps, mode, tested revision, source ages, state transitions and rejection reasons. Substitute consistent aliases for accounts, orders, groups and fills. Replace quantities and balances with mock figures. Crop or redact credentials, authorization headers, session IDs, wallet addresses, private endpoints, personal data and private paths. Check the URL bar and background panels before sharing a screenshot.
+
+Treat dashboard state as a projection and command acknowledgement as a receipt. The command service must verify operator permission and current scope. Stop at a denial or evidence gap and retain the request outcome. The drill exercises these decisions in memory.
