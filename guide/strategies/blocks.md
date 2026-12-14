@@ -18,7 +18,7 @@ Every trading graph requires one **Source**, one **Trigger** and one **Action**.
 
 Choosing a trigger does not start a live subscription. The paper worker needs a matching input stream.
 
-Source accepts a comma-separated list of asset IDs such as `BTC, ETH` and venue IDs such as `hyperliquid`. A blank list accepts any value. Each run uses one matching feed. A restricted source rejects missing or mismatched market data. The hourly archive runner reports the venue `hyperliquid` for every archive, so a source restricted to any other venue fails there. Event replay matches the asset and venue its host passes in `market`.
+Source accepts a comma-separated list of asset IDs such as `BTC, ETH` and venue IDs such as `hyperliquid`. A blank list accepts any value. Each run uses one matching feed. A restricted source rejects missing or mismatched market data. The hourly archive runner reports `binance` for a Binance spot kline archive and `hyperliquid` for a Hyperliquid archive, so a source restricted to any other venue fails there. A spot archive reports its exchange symbol as the asset, such as `BTCUSDT`, and a Hyperliquid archive reports the base asset, such as `BTC`. A source restricted to `BTC` does not match a spot archive. Event replay matches the asset and venue its host passes in `market`.
 
 Action maps the final signals to a target independent of the venue. Choose both directions, positive only, negative only or stay flat. The output is a signed target. It places no orders.
 

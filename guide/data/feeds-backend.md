@@ -365,10 +365,10 @@ into a new draft to edit it.
 Backtest timestamps are UTC Unix milliseconds. The requested range is
 hour-aligned and half-open, with a span of 2 to 512 hours. Fees are numeric
 basis points below 10,000 and parameters are a JSON object or null. The initial selector
-accepts configured hourly Hyperliquid candle archives. It resolves the ID
+accepts configured hourly Hyperliquid candle archives and synced Binance spot hourly kline archives. It resolves the ID
 to a local archive reference at enqueue time. Pass the `dataset_id` from
 `/api/archive` in the existing `feed_id` field. The runner requires complete
-hourly candles and funding and records the SHA-256 of the selected OHLC and
+hourly candles, and funding for Hyperliquid archives, and records the SHA-256 of the selected OHLC and
 funding rows. It makes no network requests.
 
 Each accepted trial uses its global journal ID as the trial number, including
