@@ -24,6 +24,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
   }
   const source = "https://github.com/glitch-trading/glitch-core/blob/main/crates/example/source.rs"
   const clean = await build(front + "## Detail\n\n[Jump](#detail)\n\n[Section](strategies/index.md#record)\n\n" +
+    "[Encoded](strategies%2Findex.md%23record)\n\n" +
     `[Source](${source})\n\n[Directory](https://github.com/glitch-trading/glitch-core/tree/main/crates)\n\n` +
     "[Repository](https://github.com/glitch-trading/glitch-web)\n\n" +
     "Bind 127.0.0.1:8080 or 0.0.0.0:8080, or 192.0.2.10.\n\n" +
@@ -32,6 +33,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
   const html = await readFile(fixture("dist/index.html"), "utf8")
   assert.match(html, /href="\/index\.html#detail"/)
   assert.match(html, /href="\/strategies\/index\.html#record"/)
+  assert.match(html, /href="\/strategies\/index\.html#record">Encoded<\/a>/)
   assert.ok(html.includes(`href="${source}"`))
   assert.match(html, /tree\/main\/crates"/)
   assert.match(html, /href="https:\/\/github\.com\/glitch-trading\/glitch-web"/)
@@ -45,6 +47,10 @@ test("guide build emits static pages and rejects invalid contributions", async t
     [front + "[Broken](missing.md)", /unresolved link/],
     [front + "[Broken](#missing)", /unresolved link/],
     [front + "[Broken](strategies/index.md#missing)", /unresolved link/],
+    [front + "![Diagram](diagram.png)", /use text or tables/],
+    [front + "## A\n\n[Broken](#a#b)", /unresolved link/],
+    [front + "[Control](index.md%1F)", /links must be relative or https/],
+    [front + "```js # check\nassert.fail()\n```\n\n[Broken](missing.md)", /unresolved link/],
     [front + "[Escape](../outside.md)", /unresolved link/],
     [front + "[Insecure](http://example.net)", /links must be relative or https/],
     [front + "[Script](javascript:alert(1))", /links must be relative or https/],
