@@ -21,21 +21,39 @@ function rehearse(html) {
   return rehearsal.stdout.trim().split("\n")
 }
 
-test("guide build emits static pages and rejects invalid contributions", async t => {
-  const root = await mkdtemp(join(tmpdir(), "glitch-guide-"))
+async function fixtureRoot(t, prefix) {
+  const root = await mkdtemp(join(tmpdir(), prefix))
   t.after(() => rm(root, { recursive: true, force: true }))
+  await symlink(fileURLToPath(new URL("../node_modules", import.meta.url)), join(root, "node_modules"))
+  return root
+}
+
+function buildSite(root) {
+  return spawnSync(process.execPath, [join(root, "site/build.mjs")], { encoding: "utf8", timeout: 10_000 })
+}
+
+async function buildGuide(t, prefix) {
+  const root = await fixtureRoot(t, prefix)
+  await Promise.all(["guide", "site", ".github"].map(directory =>
+    cp(new URL(`../${directory}/`, import.meta.url), join(root, directory), { recursive: true })))
+  const result = buildSite(root)
+  assert.equal(result.status, 0, result.stderr)
+  return path => readFile(join(root, "dist", path), "utf8")
+}
+
+test("guide build emits static pages and rejects invalid contributions", async t => {
+  const root = await fixtureRoot(t, "glitch-guide-")
   const fixture = path => join(root, path)
   await Promise.all([
     cp(new URL("../site/", import.meta.url), fixture("site"), { recursive: true }),
     cp(new URL("../.github/docs-content.json", import.meta.url), fixture(".github/docs-content.json")),
     mkdir(fixture("guide/strategies"), { recursive: true }),
   ])
-  await symlink(fileURLToPath(new URL("../node_modules", import.meta.url)), fixture("node_modules"))
   const front = "---\ntitle: Guide\ndescription: A checked guide.\norder: 0\n---\n\n"
   await writeFile(fixture("guide/strategies/index.md"), front + "## Record\n\nStrategy section.")
   const build = async source => {
     await writeFile(fixture("guide/index.md"), source)
-    return spawnSync(process.execPath, [fixture("site/build.mjs")], { encoding: "utf8", timeout: 10_000 })
+    return buildSite(root)
   }
   const source = "https://github.com/glitch-trading/glitch-core/blob/main/crates/example/source.rs"
   const clean = await build(front + "## Detail\n\n[Jump](#detail)\n\n[Section](strategies/index.md#record)\n\n" +
@@ -90,16 +108,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
 })
 
 test("compound positions guide preserves entry points and reconciles the illustrative legs", async t => {
-  const root = await mkdtemp(join(tmpdir(), "glitch-compound-guide-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  for (const directory of ["guide", "site", ".github"]) {
-    await cp(new URL(`../${directory}/`, import.meta.url), join(root, directory), { recursive: true })
-  }
-  await symlink(fileURLToPath(new URL("../node_modules", import.meta.url)), join(root, "node_modules"))
-  const result = spawnSync(process.execPath, [join(root, "site/build.mjs")], { encoding: "utf8", timeout: 10_000 })
-  assert.equal(result.status, 0, result.stderr)
-
-  const page = path => readFile(join(root, "dist", path), "utf8")
+  const page = await buildGuide(t, "glitch-compound-guide-")
   const url = "/strategies/index.html"
   const guide = await page(url.slice(1))
   for (const [source, fragment] of [
@@ -158,20 +167,9 @@ test("compound positions guide preserves entry points and reconciles the illustr
 })
 
 test("portfolio recovery builds, runs the paper ledger and is indexed for search", async t => {
-  const root = await mkdtemp(join(tmpdir(), "glitch-recovery-"))
-  t.after(() => rm(root, { recursive: true, force: true }))
-  await Promise.all([
-    cp(new URL("../guide/", import.meta.url), join(root, "guide"), { recursive: true }),
-    cp(new URL("../site/", import.meta.url), join(root, "site"), { recursive: true }),
-    cp(new URL("../.github/docs-content.json", import.meta.url), join(root, ".github/docs-content.json")),
-    symlink(fileURLToPath(new URL("../node_modules", import.meta.url)), join(root, "node_modules")),
-  ])
-
-  const build = spawnSync(process.execPath, [join(root, "site/build.mjs")], { encoding: "utf8", timeout: 10_000 })
-  assert.equal(build.status, 0, build.stderr)
-
+  const page = await buildGuide(t, "glitch-recovery-")
   const path = "/operations/recovery.html"
-  const html = await readFile(join(root, "dist", path), "utf8")
+  const html = await page(path.slice(1))
   assert.match(html, /id="paper-recovery-drill"/)
   assert.match(html, /<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>/)
   const drill = html.split('id="paper-recovery-drill"')[1].split('id="share-evidence-safely"')[0]
@@ -186,12 +184,12 @@ test("portfolio recovery builds, runs the paper ledger and is indexed for search
   assert.deepEqual(replay.slice(1, 3), ["09:00,800,300,500,2", "09:01,800,300,500,2"])
   assert.equal(replay.at(-1), "09:05,1000,0,1000,0")
 
-  const index = JSON.parse(await readFile(join(root, "dist/search.json"), "utf8"))
-  assert.ok(index.some(page => page.url === path && page.body.includes("Degraded journal")))
-  const incidents = await readFile(join(root, "dist/operations/incidents.html"), "utf8")
+  const index = JSON.parse(await page("search.json"))
+  assert.ok(index.some(item => item.url === path && item.body.includes("Degraded journal")))
+  const incidents = await page("operations/incidents.html")
   assert.ok(incidents.includes(`href="${path}#portfolio-incident-recovery">portfolio incident recovery</a>`))
-  const runner = await readFile(join(root, "dist/architecture/strategy-sandbox.html"), "utf8")
+  const runner = await page("architecture/strategy-sandbox.html")
   assert.ok(runner.includes(`href="${path}#paper-recovery-drill"`))
-  const glossary = await readFile(join(root, "dist/glossary.html"), "utf8")
+  const glossary = await page("glossary.html")
   assert.ok(glossary.includes(`href="${path}#recover-a-partial-entry"`))
 })
