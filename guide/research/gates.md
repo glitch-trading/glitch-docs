@@ -67,7 +67,7 @@ Each `open_ms` must equal the declared bar clock, `first_open_ms + i * bar_ms`, 
 glitch-lab gate study.toml registry.sqlite3 artifacts/ development.json holdout.json reference-development.json reference-holdout.json
 ```
 
-The two reference paths are optional and must match the declaration. Paths without an archive table, or an archive table without paths, fail with a declaration error before a trial is reserved, so the holdout is not consumed. A reference split is read only after the matching gate split loads. Each read is logged in the inspection ledger as an ordinary read of the reference source's window. A sealed reference window is denied, and a window that has been read cannot be sealed later.
+The two reference paths are optional and must match the declaration. Paths without an archive table, or an archive table without paths, fail with a declaration error before a trial is reserved, so the holdout is not consumed. A reference split is read only after the matching gate split loads. Each read is logged in the inspection ledger as an ordinary read of the reference source's window. A reference window that is sealed, or overlaps a consumed holdout read, is denied, and a window that has been read cannot be sealed later.
 
 ### Verdict fields
 
@@ -135,7 +135,7 @@ When a part cannot be computed, it is replaced by `{"unavailable_reason": "<reas
 | `development_access_denied`, `holdout_access_denied` | The inspection ledger denied the gate split. |
 | `development_unavailable` | The holdout was not read because the development split failed. |
 | `archive_unavailable`, `archive_hash_mismatch`, `invalid_archive_json`, `invalid_archive_length`, `invalid_archive_accounting` | The gate archive could not be read or checked. |
-| `reference_access_denied` | The reference source's window is sealed. |
+| `reference_access_denied` | The reference source's window is sealed, or overlaps a consumed holdout read. |
 | `invalid_reference_window` | The reference window could not be built from the declared bar clock. |
 | `reference_archive_unavailable`, `reference_archive_hash_mismatch` | The reference file is missing or does not match its digest. |
 | `invalid_reference_archive_json`, `invalid_reference_archive_length` | The reference file is malformed or has the wrong number of rows. |
