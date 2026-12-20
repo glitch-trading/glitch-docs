@@ -53,7 +53,10 @@ format and identity.
   least −100%. Convert an equity series to a suitable explicit decimal return
   precision upstream if necessary.
 
-These outputs do not enter any chronological or cost gate. The seeded noise
+These outputs do not enter any chronological or cost gate. The
+[gate diagnostics](gates.md#diagnostics) are a separate report: their
+`returns` units are per unit of position at the fill open, not daily returns
+on account equity, so do not mix the two series. The seeded noise
 and planted-signal tests check statistical behavior on synthetic data. Reports
 on previously inspected history are exploratory.
 
