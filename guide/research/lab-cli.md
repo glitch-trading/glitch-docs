@@ -309,6 +309,10 @@ the highest total from a single rule. The excess must strictly exceed the
 declared nonnegative `ladder_margin`, in the archive's normalized P&L units.
 Version 2 verdicts log the candidate and every rule's total and six window
 values. The hypothesis funnel displays them alongside the gate status.
+Version 3 verdicts add an informational `diagnostics` object, declared by an
+optional `[gate.diagnostics]` table. A declared reference archive adds two
+path arguments after `holdout.json`. See
+[gate diagnostics](gates.md#diagnostics).
 
 The list above is fixed for each declared source and bar cadence. SMA rules
 trade the sign of the fast versus slow open average. Momentum compares the
