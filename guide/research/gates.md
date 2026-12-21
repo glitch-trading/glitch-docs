@@ -67,7 +67,7 @@ Each `open_ms` must equal the declared bar clock, `first_open_ms + i * bar_ms`, 
 glitch-lab gate study.toml registry.sqlite3 artifacts/ development.json holdout.json reference-development.json reference-holdout.json
 ```
 
-The two reference paths are optional and must match the declaration. Paths without an archive table, or an archive table without paths, fail with a declaration error before a trial is reserved, so the holdout is not consumed. A reference split is read only after the matching gate split loads. Each read is logged in the inspection ledger as an ordinary read of the reference source's window. A reference window that is sealed, or overlaps a consumed holdout read, is denied, and a window that has been read cannot be sealed later.
+The two reference paths must match the declaration. Paths without an archive table, or an archive table without paths, fail with a declaration error before a trial is reserved, so the holdout is not consumed. A reference split is read only after the matching gate split loads. Each read is logged in the inspection ledger as a `ReadDevelopment` (exploratory) read of the reference source's window. A reference window that is sealed, or overlaps a consumed holdout read, is denied, and a window that has been read cannot be sealed later.
 
 ### Verdict fields
 
