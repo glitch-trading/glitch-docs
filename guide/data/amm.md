@@ -4,8 +4,6 @@ description: "Read public pool prices as size-dependent swap quotes."
 order: 150
 ---
 
-# Public automated market makers
-
 An automated market maker (AMM) quotes swaps from pool state and a pricing
 rule. A quote ladder displays average swap price at each sampled base size.
 Depth shows marginal price against cumulative base size where the pricing

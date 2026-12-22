@@ -4,8 +4,6 @@ description: Look up the fields and validation rules for crypto news sources.
 order: 3
 ---
 
-# News source configuration
-
 News covers crypto. Live news always runs and reads two source lists:
 configured sources from a TOML file, and custom feeds added from the
 dashboard.

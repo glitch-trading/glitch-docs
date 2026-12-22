@@ -4,8 +4,6 @@ description: "Follow public observations through the Markets cache and historica
 order: 20
 ---
 
-# Feeds
-
 | Path | Flow | Storage |
 | --- | --- | --- |
 | Markets | Venues streamed with `--live-sources` appear as recorded pairs. An explicit Coinbase taker fee separately enables public BTC-USD polling, which reads its own cache. | Recorded pairs read the rolling replay archive. Polling keeps one book snapshot per receipt minute in memory for up to 24 hours. Restart clears it. |

@@ -4,8 +4,6 @@ description: Model a crypto venue's market data while preserving its identities 
 order: 8
 ---
 
-# Add a venue
-
 - [ ] Open a research or market-data issue. Record the venue and instrument
   identity, market type, quote currency, and source. For binary contracts
   record the condition, outcome tokens, and exact payoff and settlement rules.

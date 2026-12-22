@@ -4,8 +4,6 @@ description: Change the hourly momentum lookback and save a second version.
 order: 3
 ---
 
-# First strategy
-
 Start from the **Hourly momentum** template. It goes long when the candle that just closed is above the one before it and stays flat otherwise.
 
 1. Open **Strategies**, choose **Hourly momentum** under **Template**, enter a name and click **Create strategy**. The builder opens on the new strategy. To return to it later, open the strategy's **Code** tab and click **Open builder**.

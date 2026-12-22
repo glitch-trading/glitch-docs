@@ -4,8 +4,6 @@ description: Find the code, tests, and evidence for each part of glitch.
 order: 2
 ---
 
-# Repository map
-
 - `crates/glitch-web`: shared local and tailnet bind policy and dashboard bundle serving.
 - `crates/glitch-num/`: exact decimals, explicit rounding, and integer ticks and lots.
 - `crates/glitch-canon/`: strict canonical JSON, SHA-256, and provenance manifests.

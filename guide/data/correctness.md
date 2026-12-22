@@ -4,8 +4,6 @@ description: "Read status and coverage signals with their limits before using th
 order: 70
 ---
 
-# Market data correctness limits
-
 | What you see | How to read it |
 | --- | --- |
 | **Missing** or a chart gap | No eligible observation for that window. A gap does not establish zero volume. Coinbase quote minutes can be missing between polls and after restart. |

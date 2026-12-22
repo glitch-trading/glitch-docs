@@ -4,8 +4,6 @@ description: "Choose bulk spot, futures trade, mark-price, or funding data for r
 order: 130
 ---
 
-# Binance data
-
 | Dataset | Coverage unit |
 | --- | --- |
 | Spot trade candles | Completed UTC days through managed Sync |

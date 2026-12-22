@@ -4,8 +4,6 @@ description: Canonical terms for market data, paper runs, and research evidence 
 order: 30
 ---
 
-# Glossary
-
 | Term | Meaning |
 | --- | --- |
 | [Feed](concepts/feed-archive-dataset.md) | A declaration of what to collect, including the source, instrument and data type. |

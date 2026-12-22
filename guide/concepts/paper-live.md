@@ -4,8 +4,6 @@ description: Understand what a simulated result authorizes in the research workf
 order: 80
 ---
 
-# Paper, live, and live eligibility
-
 | [Term](../glossary.md) | Meaning for a run |
 | --- | --- |
 | Paper | Fills and positions are simulated. Paper-forward uses observations collected under a frozen plan and requires owner promotion. |

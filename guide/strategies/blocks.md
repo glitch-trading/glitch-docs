@@ -4,8 +4,6 @@ description: Build a signal from connected blocks and convert it to and from str
 order: 45
 ---
 
-# Block editor
-
 **Blocks** and **Code** edit the same strategy. **Split View** shows both. Select **Nodes** beside **Trading rules** to open the palette in Split View. Hover over a node to preview its code or select it to keep the code highlighted.
 
 Double-click a function or class to open its diagram. You can open a method inside a class the same way. Select a parent in the path above the diagram to go back. Changes inside a diagram update the full script.

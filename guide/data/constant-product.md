@@ -4,8 +4,6 @@ description: "Read reserve-based quotes and pre-fee depth for the captured const
 order: 160
 ---
 
-# Constant-product pools
-
 The pricing rule keeps the product of the two reserves constant before
 fees and integer rounding. The reserve ratio gives the pre-fee midpoint.
 As a swap changes reserves, its average price depends on size.

@@ -4,8 +4,6 @@ description: What a replacement endpoint must implement for each service glitch 
 order: 5
 ---
 
-# Service compatibility
-
 The Services window lists every upstream service glitch Feeds uses. An editable
 service can point at your own endpoint instead of the default: a relay, a
 self-hosted node or a paid provider. This page says what that endpoint must

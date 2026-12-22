@@ -79,6 +79,7 @@ async function collect(directory = "") {
     requireRule(Number.isSafeInteger(meta.order) && meta.order >= 0, path, "order must be a nonnegative integer")
     const body = front[2].trim()
     const tokens = md.parse(body, {})
+    requireRule(!tokens.some(token => token.tag === "h1"), path, "the title is the level-one heading; start sections at ##")
     const anchors = headingAnchors(tokens)
     pages.set(path, { ...meta, path, body, tokens, anchors, url: `/${path.replace(/\.md$/, ".html")}` })
   }

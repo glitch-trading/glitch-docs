@@ -4,8 +4,6 @@ description: Read a price for a specific side and quantity across the three venu
 order: 30
 ---
 
-# Venues and quotes at size
-
 | [Venue kind](../glossary.md) | How a quote at size is formed |
 | --- | --- |
 | Order book (`clob`) | Walk the requested side's price levels until the quantity is covered. |

@@ -4,8 +4,6 @@ description: Keep the full count of attempts when interpreting a backtest result
 order: 50
 ---
 
-# Backtests and trials
-
 A [backtest](../glossary.md) replays a strategy against a historical input
 window using modeled fills and costs. A [trial](../glossary.md) is the
 attempt record. [N](../glossary.md) counts distinct attempts across the

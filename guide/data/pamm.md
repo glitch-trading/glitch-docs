@@ -4,8 +4,6 @@ description: "Understand sampled quotes from pools whose public interface does n
 order: 180
 ---
 
-# Proprietary automated market makers
-
 A proprietary automated market maker (pAMM) can be observed through a
 quote interface at specified inputs. Each result describes one side,
 input, output and sampled state. Report quote failures at their original

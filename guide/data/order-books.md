@@ -4,8 +4,6 @@ description: "Read displayed liquidity, the midpoint, and size-specific quotes o
 order: 100
 ---
 
-# Order-book venues
-
 An order book shows bids to buy and asks to sell. The midpoint averages
 the best bid and ask. Cumulative size sums displayed base quantity from
 the best price outwards on each side.

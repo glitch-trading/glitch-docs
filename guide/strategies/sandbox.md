@@ -4,8 +4,6 @@ description: Read evaluation limits and locate the first signal changed by a sho
 order: 30
 ---
 
-# Sandbox and look-ahead
-
 | Limit | Budget |
 | --- | --- |
 | Evaluation | 12 seconds wall time after the runner connects, with a separate 13-second connection deadline |

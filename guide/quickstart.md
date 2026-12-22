@@ -4,8 +4,6 @@ description: Create a strategy in the dashboard and run a paper replay from a te
 order: 2
 ---
 
-# Quickstart
-
 Allow about five minutes for a first run once dependencies or containers are
 ready. A cold build takes additional time.
 

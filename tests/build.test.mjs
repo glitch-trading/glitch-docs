@@ -85,6 +85,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
     [front + "[Broken](missing.md)", /unresolved link/],
     [front + "[Broken](#missing)", /unresolved link/],
     [front + "[Broken](strategies/index.md#missing)", /unresolved link/],
+    [front + "# Guide\n\nBody.", /title is the level-one heading/],
     [front + "![Diagram](diagram.png)", /use text or tables/],
     [front + "## A\n\n[Broken](#a#b)", /unresolved link/],
     [front + "[Control](index.md%1F)", /links must be relative or https/],

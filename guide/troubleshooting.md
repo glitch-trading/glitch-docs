@@ -4,8 +4,6 @@ description: Diagnose common dashboard and backtest failures and find the next c
 order: 4
 ---
 
-# Troubleshooting
-
 Open **Run log** on a failed trial before retrying. Keep the failed trial in the
 record. The checks below point to the repository's tests and deployment
 configuration.

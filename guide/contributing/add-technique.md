@@ -4,8 +4,6 @@ description: Declare and test a versioned technique for offline research.
 order: 6
 ---
 
-# Add a technique
-
 - [ ] Choose the layer and implement its typed interface in
   [the Lab protocols](https://github.com/glitch-trading/glitch-core/blob/main/python/src/glitch/lab/protocols.py). Use
   [point-in-time inputs](../concepts/point-in-time.md) and declare required

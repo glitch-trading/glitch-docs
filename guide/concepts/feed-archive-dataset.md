@@ -4,8 +4,6 @@ description: Follow a feed declaration through archived records to the input sel
 order: 10
 ---
 
-# Feed, archive, and dataset
-
 | [Term](../glossary.md) | What to identify |
 | --- | --- |
 | Feed | Source, instrument, record type and interval. |

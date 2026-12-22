@@ -4,8 +4,6 @@ description: Edit Python source, inspect syntax problems and save versions.
 order: 40
 ---
 
-# Strategy editor
-
 Open a strategy, choose **Code** and click **Open builder**. The builder has three views. **Code** edits the source. **Blocks** shows the [trading diagram](blocks.md). In **Split View**, hover over a block or select it to highlight the matching Python. You can edit either pane. The editor suggests names from the [strategy context](python-api.md#strategy-context) and fields such as `batch.candles[0].close`. The editor flags import statements and blocks saving until you remove them. The worker checks the full program independently before execution.
 
 | Action | Control |

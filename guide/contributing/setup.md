@@ -4,8 +4,6 @@ description: Install the pinned tools and build from the repository lockfiles.
 order: 3
 ---
 
-# Development setup
-
 Use a full Git checkout from the repository root so archive verification can
 read the base commit. Use rustup with [the pinned toolchain](https://github.com/glitch-trading/glitch-core/blob/main/rust-toolchain.toml),
 Python 3.12 with uv, and the versions of just, cargo-nextest, cargo-deny, and

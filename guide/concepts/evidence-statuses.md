@@ -4,8 +4,6 @@ description: Read report badges and gate verdicts at the level their evidence su
 order: 60
 ---
 
-# Evidence statuses
-
 | [Status](../glossary.md) | What you can say |
 | --- | --- |
 | `SYNTHETIC` | Synthetic inputs exercise the workflow or accounting. |

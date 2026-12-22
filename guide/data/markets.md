@@ -4,8 +4,6 @@ description: "Interpret venue charts and compare size-specific quotes and depth.
 order: 50
 ---
 
-# Read Markets
-
 Choose a pair, then open a venue or its comparison. Check the instrument
 type before comparing spot and perpetual prices.
 Registry-backed Hyperliquid RWA entries link to Archive datasets.
