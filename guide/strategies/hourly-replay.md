@@ -39,7 +39,8 @@ rates, and money inputs are decimal strings. Pass initial cash, exposure,
 minimum notional, lot precision, fee and slippage in basis points, and the
 funding credit policy explicitly as keyword arguments.
 
-The returned JSON names the engine `hourly-paper-v1` and sets
+Without a margin declaration, the returned JSON names the engine
+`hourly-paper-v1` and sets
 `live_eligible` to false. It includes fills with fees, initial cash followed by
 one marked equity value per candle, net funding debits, and skipped entries.
 Money values are decimal strings. Invalid replay inputs raise an exception.
@@ -49,3 +50,52 @@ rounding. It rounds the entry budget down, unit cost up, and the final order
 size down to the declared lot precision. Funding at the open applies to the
 position carried into that open, including the terminal exit. Intrabar funding
 uses the candle open as a mark proxy. The replay rejects insolvent paths.
+
+## Declare leverage and margin
+
+Without a margin declaration, `exposure` cannot exceed 1. To replay a
+leveraged perpetual, pass the venue's margin rules as a JSON string in the
+`margin_json` keyword. The declaration rejects unknown fields.
+
+```json
+{
+  "mode": "cross",
+  "tiers": [
+    {"lower_bound": "0", "max_leverage": 40},
+    {"lower_bound": "150000000", "max_leverage": 20}
+  ],
+  "liquidation_fee_bps": "50"
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `mode` | `cross` uses account cash as collateral. `isolated` uses the margin posted at entry, which is the entry notional divided by the larger of `exposure` and 1. |
+| `tiers` | At least one tier. The first `lower_bound` is `"0"`. Each later tier has a higher decimal-string `lower_bound` in notional and a lower positive integer `max_leverage`. Maintenance margin in each tier is half of its initial margin, `1 / (2 * max_leverage)`. |
+| `liquidation_fee_bps` | Decimal string, at least 0 and below 10000, charged on the liquidated notional. |
+
+The first tier's `max_leverage` is the venue maximum. An `exposure` above it
+raises `exposure <value> exceeds the venue maximum leverage <max>`. Exactly
+the maximum is accepted. An entry whose notional exceeds the leverage
+allowed by its tier is not opened and counts toward `margin_rejections`.
+
+At each open and at each bar's adverse extreme (the low for longs, the high
+for shorts), the replay checks the liquidation price. If the extreme crosses
+it, the position closes at the liquidation price, or at the open when the bar
+gaps through it. The liquidation fee is charged and the run continues with the
+remaining equity. The replay still raises `insolvent paper account` when
+equity falls below zero after a gap.
+
+With a declaration the engine is `hourly-paper-v3`, and `live_eligible` stays
+false. Each fill carries a `liquidation` flag. The result adds
+`margin_rejections` and a `liquidations` list. Each entry holds `time_ms`,
+`trigger`, `price`, `at_open`, `gap_loss` (the extra loss from filling at the
+open instead of the trigger) and `shortfall` (the loss beyond the collateral).
+At an `exposure` of 1, a run with a declaration produces the same ledger as a
+run without one.
+
+`margin_json` cannot be combined with `paper_models_json`. Passing both raises
+`paper models cannot be combined with a margin declaration`. Every other
+malformed declaration raises an error that starts with
+`invalid margin declaration:`. A bad decimal names its field, for example
+`invalid margin declaration: tiers[1].lower_bound: InvalidSyntax`.
