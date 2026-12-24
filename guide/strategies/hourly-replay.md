@@ -91,8 +91,12 @@ false. Each fill carries a `liquidation` flag. The result adds
 `margin_rejections` and a `liquidations` list. Each entry holds `time_ms`,
 `trigger`, `price`, `at_open`, `gap_loss` (the extra loss from filling at the
 open instead of the trigger) and `shortfall` (the loss beyond the collateral).
-At an `exposure` of 1, a run with a declaration produces the same ledger as a
-run without one.
+At an `exposure` of 1, a long-only run with a declaration produces the same
+ledger as a run without one, because a fully collateralized long has no
+liquidation price. A 1x short still has one, at about
+`2 * entry / (1 + 1 / (2 * max_leverage))`, so a bar whose high reaches it
+liquidates the short, while the replay without a declaration keeps carrying the
+position.
 
 `margin_json` cannot be combined with `paper_models_json`. Passing both raises
 `paper models cannot be combined with a margin declaration`. Every other
