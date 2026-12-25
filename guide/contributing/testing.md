@@ -4,8 +4,6 @@ description: Choose checks for reproducibility, rejection behavior, provider res
 order: 4
 ---
 
-# Testing changes
-
 Run the [pre-push check](https://github.com/glitch-trading/glitch-core/blob/main/justfile) and check the golden archive against
 the base branch from the repository root.
 

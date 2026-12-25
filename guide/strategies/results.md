@@ -4,8 +4,6 @@ description: Read paper equity, drawdown and fills, and compare trials under dif
 order: 60
 ---
 
-# Read and compare backtests
-
 Backtests are marked **Coming soon** in this version of the dashboard, so no new runs appear there. This page describes the result panels that recorded runs show.
 
 | Panel | How to read it |

@@ -4,8 +4,6 @@ description: Validate, collect, and archive public data through a bounded connec
 order: 7
 ---
 
-# Add a connector
-
 - [ ] Check whether [generic REST candles](../data/feeds.md#test-a-public-rest-endpoint) cover the
   response shape. Otherwise add provider-specific transport and validation
   near the other [public collectors](https://github.com/glitch-trading/glitch-core/tree/main/crates/glitch-collect/src).

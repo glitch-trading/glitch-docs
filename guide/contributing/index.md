@@ -4,8 +4,6 @@ description: Set up a checkout, verify changes, and take them through owner revi
 order: 1
 ---
 
-# Contributing to glitch
-
 glitch is a research and paper workspace. Live eligibility is false. Read the
 [repository rules](https://github.com/glitch-trading/glitch-core/blob/main/AGENTS.md) before changing code or evidence.
 

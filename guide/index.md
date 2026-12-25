@@ -4,8 +4,6 @@ description: Run and inspect your first paper backtest with synthetic market dat
 order: 1
 ---
 
-# glitch guide
-
 glitch is a crypto-first research workspace. It archives market data, replays
 strategies with modeled costs, and records trial outcomes. Market data also
 includes real-world assets (RWAs) on crypto venues. The workflows in this guide

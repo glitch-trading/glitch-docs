@@ -4,8 +4,6 @@ description: "Distinguish spot backfills from opt-in BTC-USD market observations
 order: 120
 ---
 
-# Coinbase Exchange data
-
 **Archive.** Built-in and managed feeds support 1m and 1h candles for
 BTC-USD and ETH-USD. Managed start dates begin at 2020-01-01. Sync
 collects eligible completed UTC days within the selected month.

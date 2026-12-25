@@ -4,8 +4,6 @@ description: Use availability times to decide which records a strategy can see.
 order: 70
 ---
 
-# Point-in-time data and look-ahead
-
 [Point-in-time data](../glossary.md) reflects what a strategy could know at
 the decision time. The engine's view tracks source time, receipt time when
 known, and availability time. A candle's source time is its close.

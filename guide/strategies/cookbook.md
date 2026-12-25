@@ -4,8 +4,6 @@ description: Paste three small Python strategies into the editor and try them on
 order: 80
 ---
 
-# Strategy cookbook
-
 The runner provides `array` and the other [strategy helpers](python-api.md#strategy-context). Paste one example at a time into an editable strategy and save a new version.
 
 ## Flat baseline

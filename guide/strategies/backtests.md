@@ -4,8 +4,6 @@ description: Select an hourly archive, UTC window, fee and parameters for paper 
 order: 50
 ---
 
-# Configure a backtest
-
 The **Backtests** tab is marked **Coming soon** in this version of the dashboard, and the **Backtest** button in the builder is disabled. The fields below describe the inputs of the hourly paper replay. They cannot be submitted from the strategy page yet.
 
 | Field | What to enter |

@@ -4,8 +4,6 @@ description: "See which exact-input quotes and swap events the standalone sample
 order: 190
 ---
 
-# Configured EVM quoters
-
 The operator sampler accepts a configured QuoterV2 exact-input ABI and
 an optional compatible single-pool Swap event layout. Verify the chain,
 contract allowlist and token order. It reads a block header once and pins

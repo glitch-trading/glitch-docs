@@ -4,8 +4,6 @@ description: "Check source rules, validation, provenance, and user-facing covera
 order: 90
 ---
 
-# Add a connector or venue
-
 - [ ] Define the dataset, native instrument and units. For a pool, identify
   the chain, contract, token addresses, decimals and token order.
 - [ ] Review source terms, permitted use, access restrictions, publication

@@ -4,8 +4,6 @@ description: "Review the source terms and record the required dataset acceptance
 order: 80
 ---
 
-# Source terms and consent
-
 For a Binance Spot or USD-M connector, open **Dataset terms** in **Add
 feed** and review the linked terms and notice. Select **I accept the terms
 for these feeds** before creating them. The service requires the current

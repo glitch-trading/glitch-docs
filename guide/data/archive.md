@@ -4,8 +4,6 @@ description: "Use the Archive view to compare expected buckets with timestamp ev
 order: 30
 ---
 
-# Backfill and coverage
-
 1. Open **Archive**, choose a UTC month, and select a dataset. Inspect its
    start, interval, and coverage before using it. For a supported fetcher,
    **Sync** queues eligible backfill work for that month.

@@ -4,8 +4,6 @@ description: See how the Lab gate recomputes a paper result at doubled modeled c
 order: 100
 ---
 
-# Fees and cost stress
-
 A [fee](../glossary.md) is a transaction charge. [Slippage](../glossary.md)
 models a worse execution price. A quote can already include a fee, so check the
 cost basis before applying costs again.

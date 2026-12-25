@@ -4,8 +4,6 @@ description: Validate one chain's rules for the block a paper or shadow decision
 order: 8
 ---
 
-# EVM chain profiles
-
 `glitch-chain` validates chain configuration offline. Pass the contents of one
 TOML file per chain from `config/chains/` to `ChainCatalog::from_toml`, then use
 `catalog.at(chain_id, block)` to obtain the validated profile for the block

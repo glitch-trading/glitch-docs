@@ -4,8 +4,6 @@ description: "Find crypto and RWA perpetual archives, recorded Markets data, and
 order: 110
 ---
 
-# Hyperliquid data
-
 When Hyperliquid is streamed with `--live-sources`, Markets shows its
 recorded perpetual books, trades, candles, mark and funding (see
 [Recorded live markets](markets.md#recorded-live-markets)). Registry-backed RWA entries such as

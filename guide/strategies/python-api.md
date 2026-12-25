@@ -4,8 +4,6 @@ description: Write a script that records a target on each matching event.
 order: 20
 ---
 
-# Python strategy API
-
 Start with exactly one `trigger(kind, setting)`. An optional third argument gives the number of prior matching events needed before evaluating, from 0 to 10000. Follow it with optional risk declarations and the trading rules. Assign `target` an integer on every path. The engine collects decisions.
 
 ```python

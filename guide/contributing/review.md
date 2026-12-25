@@ -4,8 +4,6 @@ description: Prepare an issue branch and draft PR, then obtain the owner's appro
 order: 5
 ---
 
-# Review and merge
-
 1. Start from a recorded issue. Preserve existing work. Branch from current
    main, for example `agent/issue-677`, and rebase before opening the PR.
 2. Use a focused commit and a Conventional Commits PR title, for example

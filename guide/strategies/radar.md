@@ -4,8 +4,6 @@ description: Look up each radar axis, its scaling and when it is missing.
 order: 70
 ---
 
-# Radar metrics
-
 Let `E₀` be initial equity, `Eₙ` final equity, `n` the number of hourly returns, and `r` the hourly simple returns `Eᵢ / Eᵢ₋₁ − 1`. The mean and sample standard deviation below use those returns. Completed round-trip net PnL includes entry and exit costs and funding charged to the trade.
 
 | Axis | Raw calculation | Additional undefined cases | Score bounds |

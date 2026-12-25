@@ -4,8 +4,6 @@ description: Fit and evaluate unsigned EVM bids with separate evidence for each 
 order: 9
 ---
 
-# Offline ordering bids
-
 `glitch_mev::bid` evaluates an explicit discrete grid with a validated chain
 profile for the target block. `BidConfig::new` requires a maximum bid fraction
 in parts per million, a minimum expected value in wei, and a minimum winning

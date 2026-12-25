@@ -4,8 +4,6 @@ description: "See which datasets the Add feed catalog can create."
 order: 40
 ---
 
-# Connectors
-
 Use **Add feed** for managed backfills. The catalog describes supported
 instruments, intervals and start bounds. The managed registry holds up to 16
 active feeds.

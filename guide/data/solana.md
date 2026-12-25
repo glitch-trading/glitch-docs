@@ -4,8 +4,6 @@ description: "Find bounded launch and pool observations for offline memecoin res
 order: 175
 ---
 
-# Solana pool observations
-
 The [Solana research pipeline](../research/solana-memecoin.md) collects bounded
 public launch and pool observations. Assets are identified by mint and
 pools by address. Offline studies use evidence available by the decision

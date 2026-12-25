@@ -4,8 +4,6 @@ description: Check the Host and Origin rules for Feeds requests.
 order: 4
 ---
 
-# Feeds HTTP access
-
 | Request field | Rule |
 | --- | --- |
 | `Host` | Required. Direct requests must match the numeric bind authority. A proxy host must match a DNS name supplied with `--allowed-host` (case-insensitive). |

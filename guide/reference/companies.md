@@ -4,8 +4,6 @@ description: Look up the fields and validation rules for the bundled crypto comp
 order: 2
 ---
 
-# Company configuration
-
 [`config/companies.toml`](https://github.com/glitch-trading/glitch-core/blob/main/config/companies.toml) is embedded when
 Feeds builds. `GLITCH_COMPANIES_ENABLED=1` loads it. Unset or `0` disables
 the registry. Any other value is rejected.

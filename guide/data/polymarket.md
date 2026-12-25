@@ -4,8 +4,6 @@ description: "Find archived binary contract observations and identify limits bef
 order: 140
 ---
 
-# Polymarket data
-
 BTC, ETH and SOL up/down contracts have outcome-token books. Bind each
 token to its exact condition, horizon, settlement rule and tie convention
 before using its observations. Payoff definitions can differ across

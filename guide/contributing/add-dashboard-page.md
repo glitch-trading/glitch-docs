@@ -4,8 +4,6 @@ description: Wire a dashboard route, its data states, and navigation tests.
 order: 9
 ---
 
-# Add a dashboard page
-
 - [ ] Add route parsing and canonical URLs in
   [dashboard routes](https://github.com/glitch-trading/glitch-web/blob/main/src/lib/dashboard-routes.ts), render the
   page in [the page router](https://github.com/glitch-trading/glitch-web/blob/main/src/page.tsx), and add a dock entry in

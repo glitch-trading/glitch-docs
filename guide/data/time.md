@@ -4,8 +4,6 @@ description: "Distinguish source, sample, and receipt times before measuring fre
 order: 60
 ---
 
-# Market data clocks
-
 Times in the market API are UTC Unix milliseconds. Check the time basis
 alongside the value.
 

@@ -4,8 +4,6 @@ description: Write a short guide page and verify its links, examples, and claims
 order: 10
 ---
 
-# Add a doc page
-
 - [ ] Choose the matching topic under `guide/` in the glitch-docs repository. Start with front matter
   containing `title`, a one- or two-sentence `description`, and `order`.
   Cover one topic and link to it from the section's entry point.
