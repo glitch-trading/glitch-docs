@@ -91,12 +91,15 @@ false. Each fill carries a `liquidation` flag. The result adds
 `margin_rejections` and a `liquidations` list. Each entry holds `time_ms`,
 `trigger`, `price`, `at_open`, `gap_loss` (the extra loss from filling at the
 open instead of the trigger) and `shortfall` (the loss beyond the collateral).
-At an `exposure` of 1, a long-only run with a declaration produces the same
-ledger as a run without one, because a fully collateralized long has no
-liquidation price. A 1x short still has one, at about
-`2 * entry / (1 + 1 / (2 * max_leverage))`, so a bar whose high reaches it
-liquidates the short, while the replay without a declaration keeps carrying the
-position.
+At an `exposure` of 1, a declaration can still liquidate a position that the
+replay without one keeps carrying. A 1x long has no liquidation price while
+its collateral covers its cost. Funding debits reduce collateral, in both
+modes, and once collateral falls below the cost the long gets one at about
+`(cost - collateral) / (quantity * (1 - 1 / (2 * max_leverage)))`. A 1x short
+always has one, at about `2 * entry / (1 + 1 / (2 * max_leverage))`. Both
+formulas use the first tier's `max_leverage`, so they hold while the
+position's notional at the liquidation price, about twice the entry notional
+for a short, is below the second tier's `lower_bound`.
 
 `margin_json` cannot be combined with `paper_models_json`. Passing both raises
 `paper models cannot be combined with a margin declaration`. Every other
