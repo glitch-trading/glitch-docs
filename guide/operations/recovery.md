@@ -208,3 +208,134 @@ checkpoint("09:05")
 Keep UTC timestamps, mode, tested revision, source ages, state transitions and rejection reasons. Substitute consistent aliases for accounts, orders, groups and fills. Replace quantities and balances with mock figures. Crop or redact credentials, authorization headers, session IDs, wallet addresses, private endpoints, personal data and private paths. Check the URL bar and background panels before sharing a screenshot.
 
 Treat dashboard state as a projection and command acknowledgement as a receipt. The command service must verify operator permission and current scope. Stop at a denial or evidence gap and retain the request outcome. The drill exercises these decisions in memory.
+
+## Intent log torn-record repair
+
+The [intent log](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-journal/src/intent_log.rs)
+in `glitch-journal` is a preallocated file of 256-byte slots. Each slot carries a CRC-32 checksum.
+If a power loss or crash interrupts an append, the final record can be left torn. `IntentLog::open`
+then returns `TornRecord` and refuses to open the log. That failure is closed: nothing replays
+and no new intent is admitted. This section explains how to roll the log forward.
+
+The order send path is not yet wired to the intent log
+([glitch-core#1006](https://github.com/glitch-trading/glitch-core/issues/1006)). Until it is, this
+procedure applies to test logs and rehearsals only.
+
+### Why a torn slot never produced a permit
+
+`Journal::record_logged_intent` issues a `SendPermit` only after `IntentLog::append` has
+returned. `append` writes the slot and returns success only after `sync_data` completes. A crash
+before that point ends the process before any permit exists, so this process never sent the
+torn intent. Appends are sequential. After an append fails, the log returns `LogUncertain` to
+every later append until it is reopened and rescanned. Each earlier record was therefore durable
+before the next one started, and only the final used slot can be torn by a crash.
+
+The reverse does not hold. A record can be complete on disk even though its append reported an
+I/O error and issued no permit. That record reopens as a valid intent, and projection records it
+as pending. It then needs reconciliation by client ID like any other unknown send. Do not remove
+it.
+
+### Slot layout
+
+| Slot | Contents |
+| --- | --- |
+| 0 (header) | `GJIL`, version (u32 LE), capacity (u64 LE), 16-byte log ID, market code, network, account, zero padding, CRC-32 (LE) of the first 252 bytes |
+| `k + 1` (record `k`) | `GJIR`, record index `k` (u64 LE), side, reduce-only flag, client ID, instrument, price, quantity, zero padding, CRC-32 (LE) of the first 252 bytes |
+| Unused | 256 zero bytes |
+
+Text fields are a one-byte length followed by UTF-8 bytes. The file size is always
+`(capacity + 1) × 256` bytes. Record `k` starts at byte offset `(k + 1) × 256`.
+
+### Roll forward
+
+1. Stop the process that owns the log. An open log holds an exclusive file lock, and a second
+   open returns `Locked`. Do not delete the file or create a replacement. A new log gets a new log
+   ID, and the journal refuses it with `Binding`.
+2. Copy the log aside with a UTC timestamp in its name and keep the copy as incident evidence.
+3. Run the inspector below against the copy. It only reads the file. Continue only if it prints
+   `roll-forward candidate`. For any other result, stop and escalate to an authorized reviewer
+   without editing the file. A damaged header, a size mismatch, or a torn record that is not the
+   final used record means corruption, not a torn append.
+4. Before editing, confirm with the venue that it has no order or fill for the bound account under
+   the printed client ID. That ID is taken from unverified bytes, so it may be garbled. In that
+   case, reconcile every open order and fill on the account against the journal instead. If the
+   venue shows the torn intent, stop and escalate, because that contradicts the permit ordering
+   above.
+5. Zero exactly the reported slot in the live file, with `INDEX` set to the reported record index:
+
+   ```sh
+   dd if=/dev/zero of=intent.log bs=256 seek=$((INDEX + 1)) count=1 conv=notrunc,fsync
+   ```
+
+   Never truncate or shorten the file, because `open` checks the size against the capacity. Never
+   rewrite a checksum to make the torn record pass.
+6. Run the inspector on the live file again. It must print `no torn record`, and the used count
+   must have dropped by one.
+7. Restart the process. `open` replays the remaining records. Project the log into the journal
+   before admitting new intents; `record_logged_intent` returns `Unresolved` until the projection
+   is complete. Issue new intents under fresh client IDs, not the torn one.
+
+```python
+import sys, zlib
+
+SLOT = 256
+
+
+def valid(slot, magic):
+    return slot[:4] == magic and zlib.crc32(slot[:252]) == int.from_bytes(slot[252:], "little")
+
+
+data = open(sys.argv[1], "rb").read()
+header = data[:SLOT]
+if not valid(header, b"GJIL"):
+    sys.exit("header invalid: escalate, do not edit")
+capacity = int.from_bytes(header[8:16], "little")
+if len(data) != (capacity + 1) * SLOT:
+    sys.exit("file size does not match capacity: escalate, do not edit")
+kinds = []
+for index in range(capacity):
+    slot = data[(index + 1) * SLOT : (index + 2) * SLOT]
+    if not any(slot):
+        kinds.append("empty")
+    elif valid(slot, b"GJIR") and int.from_bytes(slot[4:12], "little") == index:
+        kinds.append("valid")
+    else:
+        kinds.append("torn")
+used = [i for i, kind in enumerate(kinds) if kind != "empty"]
+torn = [i for i, kind in enumerate(kinds) if kind == "torn"]
+print(f"capacity {capacity}, used {len(used)}, torn {torn}")
+if not torn:
+    print("no torn record: do not edit")
+elif torn == [used[-1]] and used == list(range(len(used))):
+    index = torn[0]
+    slot = data[(index + 1) * SLOT : (index + 2) * SLOT]
+    hint = slot[15 : 15 + slot[14]].decode("ascii", "replace")
+    print(f"roll-forward candidate: record {index} at byte offset {(index + 1) * SLOT}")
+    print(f"unverified client ID bytes: {hint!r}")
+else:
+    sys.exit("torn record is not the final used record: escalate, do not edit")
+```
+
+Save it as `inspect_intent_log.py` and run `python3 -I inspect_intent_log.py <copy>`. It exits
+non-zero when the file must not be edited.
+
+### Evidence
+
+The core tests `torn_final_record_is_refused_not_replayed` and
+`zeroing_a_torn_final_slot_rolls_forward` in
+[`intent_log.rs`](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-journal/tests/intent_log.rs)
+cover refusal and roll-forward. On 2026-12-24 the procedure above was rehearsed against a
+capacity-8 log written by `glitch-journal` at revision
+[`b28bea06`](https://github.com/glitch-trading/glitch-core/tree/b28bea065586d98cfa722476f5bb0157435666d2)
+with two records:
+
+| Case | Inspector | `IntentLog::open` after the step |
+| --- | --- | --- |
+| Checksum of record 1 zeroed | `roll-forward candidate: record 1 at byte offset 512` | `TornRecord` |
+| Slot 2 zeroed with the `dd` command | `no torn record`, used 1 | Opens with `client-1`; appending `client-3` succeeds |
+| One byte of record 0 flipped, record 1 intact | `torn record is not the final used record`, exit 1 | `TornRecord`; zeroing slot 1 anyway gives `Format` |
+| Header capacity byte flipped | `header invalid`, exit 1 | Not run |
+| File cut to 2048 bytes | `file size does not match capacity`, exit 1 | Not run |
+
+The rehearsal used a local file on one filesystem. It does not show that a given disk or
+filesystem honours `fsync` through a power loss.
