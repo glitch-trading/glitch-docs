@@ -28,7 +28,7 @@ target = int(event.price > history[i - 1].price)
 | `take_profit` | Percent from 0.01 to 100, at most 2 decimals | The position has gained that percent. |
 | `max_hold` | Whole hours from 1 to 10000 | The position has been open that long. |
 
-Use each key at most once. A repeated or unknown key, a value outside its range or type, a `risk` call after any other statement, or a second `trigger` raises an error before the strategy runs. A reached limit sets the target to flat. The same direction can reopen only after the strategy's own target has changed from it. Limits are checked on matching events only.
+Use each key at most once. A repeated or unknown key, a value outside its range or type, a `risk` call after any other statement, or a second `trigger` raises an error before the strategy runs. A reached limit sets the target to flat. The same direction can reopen only after the strategy's own target has changed from it. Limits are checked on matching events only. In an hourly backtest the engine fills `stop_loss` and `take_profit` inside the bar; see [stops and targets](hourly-replay.md#stops-and-targets).
 
 The decision for a completed candle normally takes effect at the next open. An unchanged target does not trigger a new entry. Replay closes exposure at the final open and cannot open a new position there.
 

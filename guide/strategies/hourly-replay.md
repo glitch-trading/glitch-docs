@@ -49,3 +49,146 @@ rounding. It rounds the entry budget down, unit cost up, and the final order
 size down to the declared lot precision. Funding at the open applies to the
 position carried into that open, including the terminal exit. Intrabar funding
 uses the candle open as a mark proxy. The replay rejects insolvent paths.
+
+## Stops and targets
+
+The hourly paper engine can close a position inside a bar when price reaches a
+declared stop-loss or take-profit level. These exits run under engine
+`hourly-paper-v4`. Runs without exit limits keep their earlier engine IDs and
+ledgers. Every replay sets `live_eligible` to false.
+
+### Declare the limits
+
+In a strategy, write `risk("stop_loss", 2.5)` or `risk("take_profit", 4)`
+directly after `trigger`. The [Python API](python-api.md#risk-limits) lists the
+accepted values. A sandbox backtest passes both levels to the engine as exit
+limits. Declaring `exit_limits` in the paper models of the same backtest raises
+`Declare stop_loss and take_profit in the strategy, not in paper models`.
+
+For a [direct replay](#replay-python-signals-with-rust), pass
+the limits in `paper_models_json`. Each value is a decimal string percent.
+
+```json
+{"exit_limits": {"stop_loss_pct": "2", "take_profit_pct": "3"}}
+```
+
+Declare at least one of the two fields. Unknown fields are rejected. Exit
+limits can be combined with `volatility_target` and `impact` in the same
+declaration. The engine ID is still `hourly-paper-v4`.
+
+### Levels
+
+The reference is the open of the bar where the position was entered, before
+slippage. A percent `p` sets the level at `reference × (1 − p/100)` below the
+reference or `reference × (1 + p/100)` above it.
+
+| Position | Stop level | Target level |
+| --- | --- | --- |
+| Long | Below the reference | Above the reference |
+| Short | Above the reference | Below the reference |
+
+A 100% stop on a long, or a 100% target on a short, sits at zero and can never
+be reached by a positive price.
+
+### Order inside a bar
+
+Each bar runs these steps in order:
+
+1. A liquidation at the open, for leveraged runs.
+2. Funding stamped at the open.
+3. The entry or exit that the previous decision requested, filled at the open.
+4. Stop and target checks, including on the bar of a new entry.
+5. A liquidation inside the bar, for leveraged runs, then funding inside the bar.
+6. Equity marked at the close.
+
+### Fill rules
+
+The engine checks the open first, then the bar's extremes. The adverse extreme
+is the low for a long and the high for a short.
+
+| Bar | Exit | Fill level |
+| --- | --- | --- |
+| The open is at or beyond the stop (gap) | Stop | The open |
+| The open is at or beyond the target (gap) | Target | The open |
+| The adverse extreme reaches the stop (wick) | Stop | The stop level |
+| The favorable extreme reaches the target (wick) | Target | The target level |
+| One bar reaches both the stop and the target | Stop | The stop level |
+
+A bar that reaches both levels is resolved against the position, because hourly
+candles do not record which extreme came first. Each such bar adds one to
+`stop_and_target_bars`.
+
+The fill level is the mark. Like any exit, the fill then pays the declared
+slippage, the fee and any declared impact cost. With a 5 bps slippage, a long
+stopped at 98 fills at 97.951.
+
+The engine tests use a long entered at an open of 100 with no slippage:
+
+| Limits | Bar after entry (open, high, low) | Exit |
+| --- | --- | --- |
+| 2% stop | 100, 100.5, 95 | Stop at 98 |
+| 2% stop | 97, 98.5, 96 (gap) | Stop at 97 |
+| 2% stop, 3% target | 100, 104, 97 | Stop at 98. `stop_and_target_bars` is 1 |
+| 2% stop, 3% target | 100, 104, 99 | Target at 103 |
+
+### After an exit
+
+The exit sets the target to flat. The direction that was closed stays flat until
+the strategy's own signal changes from it. For example, a long stopped out in
+hour 1 stays flat while the signal is still long. It can reopen only after the
+signal moves to flat or short and then back to long.
+
+### Output
+
+The replay JSON for `hourly-paper-v4` adds:
+
+- `exit` on each fill: `"stop_loss"`, `"take_profit"`, or `null` for a fill the
+  signal requested.
+- `stop_and_target_bars`: the number of bars that reached both levels.
+- `statistics.stop_and_target_bars` when statistics are requested.
+
+When neither level is reached, the fills, equity path and closed PnL equal the
+replay without exit limits.
+
+### Errors
+
+Invalid limits raise an error that names the field:
+
+| Declaration | Message |
+| --- | --- |
+| Neither field | `exit limits declare neither stop_loss_pct nor take_profit_pct` |
+| `stop_loss_pct` of 0 or less, or above 100 | `exit limit stop_loss_pct must be in (0, 100]` |
+| `take_profit_pct` of 0 or less, or above 100 | `exit limit take_profit_pct must be in (0, 100]` |
+
+Exactly 100 is accepted.
+
+### Leverage and exit limits
+
+Exit limits cannot yet be combined with a margin declaration. `replay_hourly`
+raises `exit limits cannot be combined with a margin declaration`. The engine
+also refuses the pair for any other caller with `invalid hourly replay inputs`.
+
+The engine already contains the ordering rule for when the pair is allowed. A
+stop fires inside a bar only when it is strictly nearer the open than the
+liquidation trigger. On a tie, or when the stop is beyond the trigger, the
+position is liquidated. A target reached in the same bar also yields to the
+liquidation. No public path reaches this rule today. Allowing the pair will need
+a new engine ID.
+
+### Candle contract fills
+
+The engine result contract has a `limit_exit` fill source for stop and target
+fills. Such a fill is a taker fill. Its source time equals its effective time,
+inside a covered candle bar. Any other timing fails with
+`limit-exit fill is outside a covered bar`. The candle adapters label a fill
+with an exit as `limit_exit` at its bar, not as a fill at the next open. They
+pass no exit limits today, so no current candle engine emits this source.
+
+### Stop and target golden fixture
+
+The [hourly golden check](../contributing/golden-fixtures.md#rust-hourly-replay)
+includes `btc-hourly-limits-v1`. It replays the `weekly_long_short_shocks_v1`
+pipeline at 0.5x with a 2% stop and a 3% target. The pipeline adds fixed wick
+and gap shocks to the synthetic walk. The fixture has 5 limit exits, including a
+wick stop, a gap stop, a wick target, a gap target, and 1 bar that reaches both
+levels. It has no candle adapter check.

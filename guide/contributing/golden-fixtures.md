@@ -64,8 +64,17 @@ rounded half-even to 12 decimal places. The fixture evaluates accounting
 behavior only. The history supplies no evidence of profitability or live eligibility.
 
 Hourly manifest entries record the SHA-256 of the Rust accounting source used
-when capturing a result. The engine is `hourly-paper-v1` with its native replay
-record. The checked `EngineResult` candle adapter and equivalent binary
-adapter are separate work. When an engine's behavior changes, preserve the
+when capturing a result. A fixture may also declare `margin` (`mode`,
+`max_leverage` for one tier, and `liquidation_fee_bps`) or `exit_limits`
+(`stop_loss_pct` and `take_profit_pct`). Its declarations select the engine:
+`hourly-paper-v1` without either, `hourly-paper-v3` with margin and
+`hourly-paper-v4` with exit limits. The check rejects a fixture whose
+`engine_id` differs from the selected engine, and a fixture that declares both
+margin and exit limits. The `weekly_long_short_shocks_v1` pipeline adds fixed
+wick and gap shocks to the weekly walk, so the leveraged fixtures liquidate in
+cross and isolated mode and the limits fixture reaches stops and targets. See
+[stops and targets](../strategies/hourly-replay.md#stop-and-target-golden-fixture).
+`hourly-paper-v1` and `hourly-paper-v3` fixtures are also replayed through
+their candle adapter. When an engine's behavior changes, preserve the
 historical snapshot and its versioned engine or pipeline and append a new
 fixture with a reason.
