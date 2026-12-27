@@ -113,13 +113,16 @@ is the low for a long and the high for a short.
 | The open is at or beyond the target (gap) | Target | The open |
 | The adverse extreme reaches the stop (wick) | Stop | The stop level |
 | The favorable extreme reaches the target (wick) | Target | The target level |
-| One bar reaches both the stop and the target | Stop | The stop level |
+| A bar that opens between the levels reaches both | Stop | The stop level |
 
-A bar that reaches both levels is resolved against the position, because hourly
-candles do not record which extreme came first. Each such bar adds one to
-`stop_and_target_bars`.
+A bar that opens between the levels and reaches both is resolved against the
+position, because hourly candles do not record which extreme came first. Each
+such bar adds one to `stop_and_target_bars`. A bar that opens at or beyond
+either level fills at the open and is not counted. With a reference of 100, a
+2% stop and a 3% target, a long bar that opens at 104 with a low of 97 exits as
+a target at 104.
 
-The fill level is the mark. Like any exit, the fill then pays the declared
+The fill level is the mark. Like a signal exit, the fill then pays the declared
 slippage, the fee and any declared impact cost. With a 5 bps slippage, a long
 stopped at 98 fills at 97.951.
 
@@ -147,7 +150,8 @@ The replay JSON for `hourly-paper-v4` adds:
 
 - `exit` on each fill: `"stop_loss"`, `"take_profit"`, or `null` for a fill the
   signal requested.
-- `stop_and_target_bars`: the number of bars that reached both levels.
+- `stop_and_target_bars`: the number of bars that opened between the levels and
+  reached both.
 - `statistics.stop_and_target_bars` when statistics are requested.
 
 When neither level is reached, the fills, equity path and closed PnL equal the
@@ -174,8 +178,9 @@ also refuses the pair for any other caller with `invalid hourly replay inputs`.
 The engine already contains the ordering rule for when the pair is allowed. A
 stop fires inside a bar only when it is strictly nearer the open than the
 liquidation trigger. On a tie, or when the stop is beyond the trigger, the
-position is liquidated. A target reached in the same bar also yields to the
-liquidation. No public path reaches this rule today.
+position is liquidated. A target reached inside the bar also yields to the
+liquidation, but a bar that opens at or beyond the target fills there before
+any liquidation. No public path reaches this rule today.
 
 ### Candle contract fills
 

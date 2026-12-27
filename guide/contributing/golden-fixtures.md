@@ -65,12 +65,22 @@ behavior only. The history supplies no evidence of profitability or live eligibi
 
 Hourly manifest entries record the SHA-256 of the Rust accounting source used
 when capturing a result. A fixture may also declare `margin` (`mode`,
-`max_leverage` for one tier, and `liquidation_fee_bps`) or `exit_limits`
-(`stop_loss_pct` and `take_profit_pct`). Its declarations select the engine:
-`hourly-paper-v1` without either, `hourly-paper-v3` with margin and
-`hourly-paper-v4` with exit limits. The check rejects a fixture whose
-`engine_id` differs from the selected engine, and a fixture that declares both
-margin and exit limits. The `weekly_long_short_shocks_v1` pipeline adds fixed
+`max_leverage` for one tier, and `liquidation_fee_bps`), `exit_limits`
+(`stop_loss_pct` and `take_profit_pct`), `impact` (`coefficient`,
+`daily_volatility` and `daily_volume`) or `volatility_target` (`target`,
+`seed_variance`, `annual_excess_return` and an optional `lambda`). Its
+declarations select the engine:
+
+| Declarations | Engine |
+| --- | --- |
+| None | `hourly-paper-v1` |
+| `impact`, `volatility_target` or both | `hourly-paper-v2` |
+| `margin` | `hourly-paper-v3` |
+| `exit_limits`, with or without `impact` or `volatility_target` | `hourly-paper-v4` |
+| `margin` with `impact`, `volatility_target` or both | `hourly-paper-v5` |
+
+The check rejects a fixture whose `engine_id` differs from the selected engine,
+and a fixture that declares both margin and exit limits. The `weekly_long_short_shocks_v1` pipeline adds fixed
 wick and gap shocks to the weekly walk, so the leveraged fixtures liquidate in
 cross and isolated mode and the limits fixture reaches stops and targets. See
 [stops and targets](../strategies/hourly-replay.md#stop-and-target-golden-fixture).
