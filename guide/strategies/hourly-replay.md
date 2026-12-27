@@ -61,9 +61,9 @@ ledgers. Every replay sets `live_eligible` to false.
 
 In a strategy, write `risk("stop_loss", 2.5)` or `risk("take_profit", 4)`
 directly after `trigger`. The [Python API](python-api.md#risk-limits) lists the
-accepted values. A sandbox backtest passes both levels to the engine as exit
-limits. Declaring `exit_limits` in the paper models of the same backtest raises
-`Declare stop_loss and take_profit in the strategy, not in paper models`.
+accepted values. A sandbox backtest passes the levels the strategy declares to
+the engine as exit limits. Declaring `exit_limits` in the paper models of the
+same backtest raises `Declare stop_loss and take_profit in the strategy, not in paper models`.
 
 For a [direct replay](#replay-python-signals-with-rust), pass
 the limits in `paper_models_json`. Each value is a decimal string percent.
@@ -98,7 +98,8 @@ Each bar runs these steps in order:
 2. Funding stamped at the open.
 3. The entry or exit that the previous decision requested, filled at the open.
 4. Stop and target checks, including on the bar of a new entry.
-5. A liquidation inside the bar, for leveraged runs, then funding inside the bar.
+5. A liquidation inside the bar, for leveraged runs, then funding inside the
+   bar, then a second liquidation check inside the bar.
 6. Equity marked at the close.
 
 ### Fill rules
@@ -122,14 +123,16 @@ The fill level is the mark. Like any exit, the fill then pays the declared
 slippage, the fee and any declared impact cost. With a 5 bps slippage, a long
 stopped at 98 fills at 97.951.
 
-The engine tests use a long entered at an open of 100 with no slippage:
+The engine tests use a long entered at an open of 100 with no slippage. The gap
+stop exits on the bar after an entry bar of 100, 101, 99. The other exits happen
+on the entry bar itself:
 
-| Limits | Bar after entry (open, high, low) | Exit |
+| Limits | Exit bar (open, high, low) | Exit |
 | --- | --- | --- |
-| 2% stop | 100, 100.5, 95 | Stop at 98 |
-| 2% stop | 97, 98.5, 96 (gap) | Stop at 97 |
-| 2% stop, 3% target | 100, 104, 97 | Stop at 98. `stop_and_target_bars` is 1 |
-| 2% stop, 3% target | 100, 104, 99 | Target at 103 |
+| 2% stop | Entry bar: 100, 100.5, 95 | Stop at 98 |
+| 2% stop | Next bar: 97, 98.5, 96 (gap) | Stop at 97 |
+| 2% stop, 3% target | Entry bar: 100, 104, 97 | Stop at 98. `stop_and_target_bars` is 1 |
+| 2% stop, 3% target | Entry bar: 100, 104, 99 | Target at 103 |
 
 ### After an exit
 
@@ -152,7 +155,7 @@ replay without exit limits.
 
 ### Errors
 
-Invalid limits raise an error that names the field:
+Missing or out-of-range limits raise an error that names the field:
 
 | Declaration | Message |
 | --- | --- |
@@ -172,14 +175,13 @@ The engine already contains the ordering rule for when the pair is allowed. A
 stop fires inside a bar only when it is strictly nearer the open than the
 liquidation trigger. On a tie, or when the stop is beyond the trigger, the
 position is liquidated. A target reached in the same bar also yields to the
-liquidation. No public path reaches this rule today. Allowing the pair will need
-a new engine ID.
+liquidation. No public path reaches this rule today.
 
 ### Candle contract fills
 
 The engine result contract has a `limit_exit` fill source for stop and target
 fills. Such a fill is a taker fill. Its source time equals its effective time,
-inside a covered candle bar. Any other timing fails with
+which must be the start of a covered candle bar. Any other timing fails with
 `limit-exit fill is outside a covered bar`. The candle adapters label a fill
 with an exit as `limit_exit` at its bar, not as a fill at the next open. They
 pass no exit limits today, so no current candle engine emits this source.
