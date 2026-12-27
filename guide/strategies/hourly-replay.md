@@ -72,7 +72,7 @@ leveraged perpetual, pass the venue's margin rules as a JSON string in the
 
 | Field | Rule |
 | --- | --- |
-| `mode` | `cross` uses account cash as collateral. `isolated` uses the margin posted at entry, which is the entry notional divided by the larger of `exposure` and 1. |
+| `mode` | `cross` uses account cash as collateral. `isolated` uses the margin posted at entry, which is the entry notional divided by the larger of 1 and the exposure used for that entry. A volatility target can lower that exposure below `exposure`. |
 | `tiers` | At least one tier. The first `lower_bound` is `"0"`. Each later tier has a higher decimal-string `lower_bound` in notional and a lower positive integer `max_leverage`. Maintenance margin in each tier is half of its initial margin, `1 / (2 * max_leverage)`. |
 | `liquidation_fee_bps` | Decimal string, at least 0 and below 10000, charged on the liquidated notional. |
 
@@ -82,7 +82,7 @@ the maximum is accepted. An entry whose notional exceeds the leverage
 allowed by its tier is not opened and counts toward `margin_rejections`.
 
 At each open and at each bar's adverse extreme (the low for longs, the high
-for shorts), the replay checks the liquidation price. If the extreme crosses
+for shorts), the replay checks the liquidation price. If the extreme reaches
 it, the position closes at the liquidation price, or at the open when the bar
 gaps through it. The liquidation fee is charged and the run continues with the
 remaining equity. The replay still raises `insolvent paper account` whenever
@@ -102,7 +102,7 @@ falls below the cost the long gets one at about
 `(cost - collateral) / (quantity * (1 - 1 / (2 * max_leverage)))`. In cross
 mode a declared impact model has the same effect without funding, because the
 entry's impact cost leaves cash below the position's cost. Isolated mode is
-unaffected. A 1x short always has a liquidation price, at about
+unaffected. A fully invested 1x short always has a liquidation price, at about
 `2 * entry / (1 + 1 / (2 * max_leverage))`. Both formulas use the first tier's
 `max_leverage`, so they hold while the position's notional at the liquidation
 price, about twice the entry notional for a short, is below the second tier's
