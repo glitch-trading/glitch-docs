@@ -62,7 +62,8 @@ test("guide build emits static pages and rejects invalid contributions", async t
     "[Repository](https://github.com/glitch-trading/glitch-web)\n\n" +
     "Bind 127.0.0.1:8080 or 0.0.0.0:8080, or 192.0.2.10.\n\n" +
     "```flow\nRead <img src=x onerror=alert(1)>\n\nCheck the value\n```\n\n" +
-    "```js # check\nassert.ok(mock)\n```\n")
+    "```js # check\nassert.ok(mock)\n```\n\n" +
+    "```javascript # check\nassert.equal(mock, true)\n```\n")
   assert.equal(clean.status, 0, clean.stderr)
   const html = await readFile(fixture("dist/index.html"), "utf8")
   assert.match(html, /href="\/index\.html#detail"/)
@@ -74,6 +75,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
   assert.match(html, /<script src="\/search\.js" defer>/)
   assert.match(html, /<script src="\/copy\.js" defer>/)
   assert.match(html, /<div data-copy-example><pre><code[^>]*>assert\.ok\(mock\)/)
+  assert.match(html, /<div data-copy-example><pre><code[^>]*>assert\.equal\(mock, true\)/)
   assert.ok(html.includes('<ol class="guide-flow">\n<li>Read &lt;img src=x onerror=alert(1)&gt;</li>\n<li>Check the value</li>\n</ol>'))
   assert.doesNotMatch(html, /<img/)
   assert.match(await readFile(fixture("dist/llms.txt"), "utf8"), /\[Guide\]\(\/index\.html\): A checked guide\./)
@@ -97,6 +99,7 @@ test("guide build emits static pages and rejects invalid contributions", async t
     [front + "Use http://service.internal for setup.", /disallowed local hostname/],
     [front + "Bind 100.64.0.10:8080.", /use a documentation IP address/],
     [front + "```js # check\nassert.fail('expected failure')\n```\n", /mock example.*failed/],
+    [front + "```python # check\nprint(1)\n```\n", /checked examples must be JavaScript/],
   ]) {
     const result = await build(source)
     assert.equal(result.status, 1, String(error))
