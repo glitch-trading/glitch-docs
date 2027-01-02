@@ -373,3 +373,75 @@ journal's unresolved-order index.
 
 The rehearsal used a local file on one filesystem. It does not show that a given disk or
 filesystem honours `fsync` through a power loss.
+
+## Fill watch clock halts
+
+`FillWatch` in
+[`glitch-exec-hl`](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-exec-hl/src/fill_watch.rs)
+compares the account stream with the venue fill list up to a watermark saved in the journal. Only
+the venue account time (`ExchangeTime`) moves the watermark. Each check subtracts the grace period
+from venue time to get the cutoff. If the cutoff is more than `max_jump_ms` past the watermark, or
+the watermark is more than `max_jump_ms` past venue time, the check halts the account and returns
+`ClockJump` ("venue time and fill watermark differ past the jump bound"). A fill disagreement
+returns `Mismatch` instead. Without this bound, a mis-scaled time would save a far-future
+watermark, and every later fill would be counted as an unverified replay and never checked.
+
+No operator command opens the fill watch yet
+([glitch-core#1007](https://github.com/glitch-trading/glitch-core/issues/1007)). This section
+applies to callers of the library and to rehearsals.
+
+### Opening values
+
+- `start_ms` is a venue time in milliseconds. It applies only when the journal has no saved
+  watermark. After that, the saved watermark wins.
+- A `start_ms` of 0 halts at the first real check with `venue time jumped past the allowed skew`.
+- A microsecond value (the venue time × 1000) halts at the first check with
+  `fill watermark is ahead of venue time past the allowed skew`. No watermark is saved.
+- `max_jump_ms` must be positive. `FillWatch::open` rejects 0 with `InvalidWindow`.
+
+Recover from a bad `start_ms` by fixing the caller, releasing the halt and opening the watch again
+with the venue time of the moment it should start checking.
+
+### Outage longer than the bound
+
+A real outage longer than `max_jump_ms` halts with `venue time jumped past the allowed skew`.
+Releasing the halt alone does not recover. The watermark has not moved, so the next check halts for
+the same reason.
+
+1. Review the outage: when the process stopped and which venue fills fall between the saved
+   watermark and the current venue time.
+2. Release the halt with the confirmed halt reason.
+3. Open a new `FillWatch` with a `max_jump_ms` that covers the outage. Keep the usual `start_ms`;
+   the saved watermark is used.
+4. Record the subscription replay with `FillWatch::record` before the first check. Every fill
+   made during the outage must come back as `Pending`.
+5. Run the check with the venue fills from the watermark to the current venue time. This check still
+   compares the whole outage window. A venue fill that the replay did not deliver halts with
+   `venue fill is missing from the account stream`. Treat that as a fill mismatch, not a clock
+   problem.
+6. After the check passes and the watermark advances, open the watch again with the usual
+   `max_jump_ms`, so a later jump halts again.
+
+### Evidence
+
+The core tests `a_microsecond_start_halts_at_the_first_check`,
+`a_zero_start_halts_at_the_first_real_venue_time`, `a_zero_jump_bound_is_rejected` and
+`an_outage_past_the_bound_recovers_only_by_reopening_with_a_larger_bound` in
+[`fill_watch.rs`](https://github.com/glitch-trading/glitch-core/blob/main/crates/glitch-exec-hl/tests/fill_watch.rs)
+cover these cases. On 2027-01-02 the steps above were rehearsed against `glitch-exec-hl` at revision
+[`10330ff3`](https://github.com/glitch-trading/glitch-core/tree/10330ff3d2bdcb12eb02cf434862ec928748e2ed).
+The rehearsal used venue times near 1,767,000,000,000 ms, a 5-second grace period, a 10-minute bound
+and a one-hour outage with one fill:
+
+| Step | Result |
+| --- | --- |
+| Open with `max_jump_ms` 0 | `InvalidWindow` |
+| Microsecond `start_ms`, first check | `ClockJump`, `fill watermark is ahead of venue time past the allowed skew`, no watermark saved |
+| `start_ms` 0, first check | `ClockJump`, `venue time jumped past the allowed skew` |
+| Venue-ms `start_ms`, first check | Passes |
+| Check after the one-hour outage | `ClockJump`, `venue time jumped past the allowed skew` |
+| Release only, same check again | `ClockJump`, same reason |
+| Reopen with a two-hour bound, no replay | `Mismatch`, `venue fill is missing from the account stream` |
+| Release, reopen with a two-hour bound, replay, check | Passes; watermark moves to venue time minus grace |
+| Reopen with the 10-minute bound, check a minute later | Passes |
+| Next check 20 minutes later | `ClockJump` |
