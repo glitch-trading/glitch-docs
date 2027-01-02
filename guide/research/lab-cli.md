@@ -433,6 +433,18 @@ includes the full declared-plus-inherited trial count, even when truncated.
 An unknown inherited count prevents sorting. Results are marked unadjusted.
 Markdown is the default output, with HTML and JSON also available.
 
+The promotion line above the table reads `Live eligible: false` unless the
+registry holds an active owner promotion for this study's declaration. Only
+then is JSON `live_eligible` `true`, with the record in `promotion` (otherwise
+`null`). The line then shows the strategy SHA-256, instruments, limits,
+approver and approval time. Revoking the promotion returns the board to
+`false`. A stored record without a passing gate verdict fails the command, and
+no board is printed.
+
+The promotion covers one strategy digest. It does not approve every grid cell
+in the table below it. The leaderboard does not read the strategy file on
+disk, so an edited file still shows the approved digest.
+
 The Rust `Leaderboard::ablation(axis)` API requires a complete, fully scored
 declaration. It reports exact decimal differences of matched cells that share
 all other axis values. The difference is the later cell's score minus the
