@@ -254,8 +254,10 @@ Text fields are a one-byte length followed by UTF-8 bytes. The file size is alwa
 2. Copy the log aside with a UTC timestamp in its name and keep the copy as incident evidence.
 3. Run the inspector below against the copy. It only reads the file. Continue only if it prints
    `roll-forward candidate`. For any other result, stop and escalate to an authorized reviewer
-   without editing the file. A damaged header, a size mismatch, or a torn record that is not the
-   final used record means corruption, not a torn append.
+   without editing the file. A damaged header, a size mismatch, a record with a valid checksum but
+   the wrong index, an empty slot before a used record, or a torn record that is not the final
+   used record means corruption, not a torn append. `open` refuses a wrong-index record with
+   `Format`, not `TornRecord`.
 4. Before editing, confirm with the venue that it has no order or fill for the bound account under
    the printed client ID. That ID is taken from unverified bytes, so it may be garbled. In that
    case, reconcile every open order and fill on the account against the journal instead. If the
@@ -272,8 +274,17 @@ Text fields are a one-byte length followed by UTF-8 bytes. The file size is alwa
 6. Run the inspector on the live file again. It must print `no torn record`, and the used count
    must have dropped by one.
 7. Restart the process. `open` replays the remaining records. Project the log into the journal
-   before admitting new intents; `record_logged_intent` returns `Unresolved` until the projection
-   is complete. Issue new intents under fresh client IDs, not the torn one.
+   with `Journal::project` before admitting new intents. Projection records every replayed intent
+   that the journal did not already hold as pending. `record_logged_intent` returns `Unresolved`
+   while any of these holds:
+
+   - the log has not been projected since it was opened or last appended to;
+   - an intent's latest state is pending, accepted, unknown or open;
+   - a position attempt's latest state is pending, accepted, partial or unknown, it has no events
+     yet, or its event sequence has a gap.
+
+   Reconcile every client ID listed by `Journal::unresolved` with the venue before new intents go
+   through. Issue new intents under fresh client IDs, not the torn one.
 
 ```python
 import sys, zlib
@@ -297,16 +308,23 @@ for index in range(capacity):
     slot = data[(index + 1) * SLOT : (index + 2) * SLOT]
     if not any(slot):
         kinds.append("empty")
-    elif valid(slot, b"GJIR") and int.from_bytes(slot[4:12], "little") == index:
-        kinds.append("valid")
-    else:
+    elif not valid(slot, b"GJIR"):
         kinds.append("torn")
+    elif int.from_bytes(slot[4:12], "little") != index:
+        kinds.append("wrong index")
+    else:
+        kinds.append("valid")
 used = [i for i, kind in enumerate(kinds) if kind != "empty"]
 torn = [i for i, kind in enumerate(kinds) if kind == "torn"]
-print(f"capacity {capacity}, used {len(used)}, torn {torn}")
+wrong = [i for i, kind in enumerate(kinds) if kind == "wrong index"]
+print(f"capacity {capacity}, used {len(used)}, torn {torn}, wrong index {wrong}")
+if wrong:
+    sys.exit(f"record {wrong[0]} has a valid checksum but the wrong index: Format corruption, escalate, do not edit")
+if used != list(range(len(used))):
+    sys.exit("empty slot before a used record: corruption, escalate, do not edit")
 if not torn:
     print("no torn record: do not edit")
-elif torn == [used[-1]] and used == list(range(len(used))):
+elif torn == [used[-1]]:
     index = torn[0]
     slot = data[(index + 1) * SLOT : (index + 2) * SLOT]
     hint = slot[15 : 15 + slot[14]].decode("ascii", "replace")
@@ -336,6 +354,22 @@ with two records:
 | One byte of record 0 flipped, record 1 intact | `torn record is not the final used record`, exit 1 | `TornRecord`; zeroing slot 1 anyway gives `Format` |
 | Header capacity byte flipped | `header invalid`, exit 1 | Not run |
 | File cut to 2048 bytes | `file size does not match capacity`, exit 1 | Not run |
+
+On 2026-12-25 the inspector and step 7 were checked again against `glitch-journal` at revision
+[`448bd935`](https://github.com/glitch-trading/glitch-core/tree/448bd93561c4cd6dcbcccf270cb77fef38907dbc).
+The core test `structural_damage_is_refused` covers the wrong-index case.
+
+| Case | Inspector | `IntentLog::open` |
+| --- | --- | --- |
+| Record 0 copied over record 1 | `record 1 has a valid checksum but the wrong index`, exit 1 | `Format` |
+| Three records, slot of record 1 zeroed | `empty slot before a used record`, exit 1 | `Format` |
+
+A log with one appended but unprojected intent was reopened, and `record_logged_intent` was
+called for a new client ID after each step. It returned `Unresolved` before projection, then with
+the replayed intent pending, accepted, unknown and open. It succeeded once that intent was
+reconciled as canceled. The next call returned `Unresolved` again, because the log had not been
+projected since that append. Position attempts were not exercised; their conditions come from the
+journal's unresolved-order index.
 
 The rehearsal used a local file on one filesystem. It does not show that a given disk or
 filesystem honours `fsync` through a power loss.
