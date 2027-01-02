@@ -19,6 +19,8 @@ const escape = md.utils.escapeHtml
 const pages = new Map()
 const run = promisify(execFile)
 
+const isCheckedExample = token => /(?:^|\s)# check$/.test(token.info.trim())
+
 const renderFence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
   const { content, info } = tokens[index]
@@ -27,7 +29,7 @@ md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
     return `<ol class="guide-flow">\n${steps.map(step => `<li>${escape(step.trim())}</li>`).join("\n")}\n</ol>\n`
   }
   const block = renderFence(tokens, index, options, env, renderer)
-  if (info.trim() !== "js # check") return block
+  if (!isCheckedExample(tokens[index])) return block
   return `<div data-copy-example>${block}</div>`
 }
 md.renderer.rules.table_open = () => '<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>'
@@ -99,7 +101,6 @@ function headingAnchors(tokens) {
   return anchors
 }
 
-
 function validateLinks(page, tokens) {
   for (const token of tokens) {
     if (token.type === "image") throw new Error(`${page.path}: use text or tables in the guide`)
@@ -121,15 +122,10 @@ function validateLinks(page, tokens) {
 
 async function checkExamples(page) {
   for (const token of page.tokens) {
-    if (token.type !== "fence") continue
-    const lines = token.content.trimStart().split("\n")
-    const info = token.info.trim()
-    const hasBodyMarker = lines[0].trim() === "# check"
-    if (!hasBodyMarker && !/(?:^|\s)# check$/.test(info)) continue
-    requireRule(/^(?:js|javascript)(?:\s+# check)?$/.test(info),
+    if (token.type !== "fence" || !isCheckedExample(token)) continue
+    requireRule(/^(?:js|javascript)\s+# check$/.test(token.info.trim()),
       page.path, "checked examples must be JavaScript")
-    if (hasBodyMarker) lines.shift()
-    const script = `import assert from "node:assert/strict";\nconst mock = true;\n${lines.join("\n")}`
+    const script = `import assert from "node:assert/strict";\nconst mock = true;\n${token.content.trimStart()}`
     try {
       await run(process.execPath, ["--permission", "--input-type=module", "--eval", script],
         { env: { GLITCH_MOCK: "1" }, timeout: 5000 })
